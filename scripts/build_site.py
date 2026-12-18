@@ -223,6 +223,7 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
                 "sizeBytes": size_bytes,
                 "sizeText": human_size(size_bytes),
                 "pages": pages,
+                "note": doc.get("note", ""),
                 "tags": doc.get("tags", []),
             }
             if doc.get("md"):

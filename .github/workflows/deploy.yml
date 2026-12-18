@@ -37,11 +37,17 @@ jobs:
             echo "rebuild=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Install CJK fonts for Typst PDF compilation
+      - name: Install CJK, STIX Math & LXGW WenKai fonts for Typst PDF compilation
         if: steps.mode.outputs.rebuild == 'true'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-liberation
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-liberation fonts-stix
+          mkdir -p "$HOME/.local/share/fonts"
+          curl -fsSL -o "$HOME/.local/share/fonts/LXGWWenKai-Regular.ttf" \
+            "https://github.com/lxgw/LxgwWenKai/releases/latest/download/LXGWWenKai-Regular.ttf" || true
+          curl -fsSL -o "$HOME/.local/share/fonts/LXGWWenKai-Medium.ttf" \
+            "https://github.com/lxgw/LxgwWenKai/releases/latest/download/LXGWWenKai-Medium.ttf" || true
+          fc-cache -f || true
 
       - name: Clone latest cn-doc-typeset skill
         if: steps.mode.outputs.rebuild == 'true'

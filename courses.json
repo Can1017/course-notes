@@ -1,18 +1,18 @@
 {
   "site": {
-    "badge": "课程复习笔记 · 持续更新",
-    "title": "课程复习笔记与专题资料库",
-    "description": "汇集各门课程的核心考点精讲、作业原题精解、模拟预测卷与专题论述汇编。每门课程独立主题色归类，支持站内直读、一键下载与实时同步更新。",
+    "title": "课程笔记",
+    "subtitle": "Course Notes",
+    "description": "整理自用的课程讲义、作业解析与专题汇编，按课程归档，方便随时查阅与下载。",
     "repoUrl": "https://github.com/Can1017/course-notes"
   },
   "courses": [
     {
       "id": "algorithm",
       "name": "算法分析与设计",
-      "category": "计算机专业核心",
+      "category": "专业课",
       "theme": "indigo",
       "icon": "graph",
-      "summary": "涵盖渐近分析、递归式与分治策略、动态规划、贪心与交换论证、回溯与分枝定界（含最大团 K-core / 贪心着色、BBS Skyline）及 NP 完全性归约。",
+      "summary": "渐近分析、分治策略、动态规划、贪心与交换论证、回溯与分枝定界（最大团 K-core / 着色、BBS Skyline）及 NP 完全性。",
       "compendium": {
         "type": "algorithm-4in1",
         "dir": "courses/algorithm",
@@ -23,94 +23,94 @@
           "id": "algo-full-handbook",
           "featured": true,
           "docType": "handbook",
-          "badge": "推荐主用 · 四合一合订本",
-          "title": "《算法分析与设计》期末复习全书汇总",
-          "subtitle": "按“导读速记 → 核心六章 → 平时作业原题精解 → 模拟预测卷与解析”顺序装订，统一封面、可点击目录、连续页码与图表编号",
+          "badge": "合订全本",
+          "title": "算法分析与设计 · 复习全书汇总",
+          "subtitle": "按导读速记、核心六章、平时作业精解、模拟卷与解析的顺序合订，含可点击目录、8 张配图，试题与答案分页编排。",
           "md": "courses/algorithm/算法分析与设计_期末复习全书汇总.md",
           "pdf": "courses/algorithm/算法分析与设计_期末复习全书汇总.pdf",
           "buildFromMd": true,
           "slug": "algorithm/full-handbook.pdf",
           "downloadName": "算法分析与设计_期末复习全书汇总.pdf",
-          "tags": ["四合一全书", "可点击目录", "8 张教学配图", "答案另页防剧透"]
+          "note": "含目录与 8 张配图"
         },
         {
           "id": "algo-core-notes",
           "featured": false,
           "docType": "notes",
-          "badge": "核心讲义 · 第 1–6 章",
-          "title": "核心考点精讲（零基础友好版）",
-          "subtitle": "全 6 章系统讲解，附各章引子、专有名词白话释义、最大团 K-core / 着色、BBS Skyline 与 NPC 归约专题及 6 张高清配图",
+          "badge": "核心讲义",
+          "title": "核心考点精讲",
+          "subtitle": "全 6 章系统梳理，含章节引子、专有名词解释、最大团与 BBS 专题及 6 张示意图。",
           "md": "courses/algorithm/01_复习资料/算法分析与设计_核心考点精讲.md",
           "pdf": "courses/algorithm/01_复习资料/算法分析与设计_核心考点精讲.pdf",
           "buildFromMd": true,
           "slug": "algorithm/01-core-notes.pdf",
           "downloadName": "算法分析与设计_核心考点精讲.pdf",
-          "tags": ["全 6 章", "6 张配图", "K-core & BBS"]
+          "note": "全 6 章 · 6 张配图"
         },
         {
           "id": "algo-homework",
           "featured": false,
           "docType": "homework",
-          "badge": "平时作业 · 全 13 题",
-          "title": "平时作业原题与标准精解",
-          "subtitle": "完整收录作业一（6 题）与作业二（7 题）原题题干，逐题核对官方教辅，按规范写出伪码、正确性证明与复杂度分析",
+          "badge": "作业精解",
+          "title": "平时作业原题与精解",
+          "subtitle": "收录作业一（6 题）与作业二（7 题）完整原题，对照教辅核校，附伪码与证明。",
           "md": "courses/algorithm/02_作业精解/算法分析与设计_平时作业标准精解.md",
           "pdf": "courses/algorithm/02_作业精解/算法分析与设计_平时作业标准精解.pdf",
           "buildFromMd": true,
           "slug": "algorithm/02-homework-solutions.pdf",
           "downloadName": "算法分析与设计_平时作业标准精解.pdf",
-          "tags": ["附完整原题", "教辅逐题核校", "含递归树图"]
+          "note": "全 13 题 · 含原题"
         },
         {
           "id": "algo-mock-exam",
           "featured": false,
           "docType": "exam",
-          "badge": "综合自测 · 100 分卷",
+          "badge": "模拟自测",
           "title": "模拟预测卷与参考解析",
-          "subtitle": "6 大题完整覆盖六大知识板块，试题与参考答案/评分采分点分页独立编排，适合计时自测复盘",
+          "subtitle": "6 道综合大题覆盖主要模块，参考答案与采分点另起一页，便于自测。",
           "md": "courses/algorithm/03_模拟预测卷/算法分析与设计_期末闭卷模拟预测卷与解析.md",
           "pdf": "courses/algorithm/03_模拟预测卷/算法分析与设计_期末闭卷模拟预测卷与解析.pdf",
           "buildFromMd": true,
           "slug": "algorithm/03-mock-exam.pdf",
           "downloadName": "算法分析与设计_期末闭卷模拟预测卷与解析.pdf",
-          "tags": ["6 大题全覆盖", "含采分点", "独立分页"]
+          "note": "6 大题 · 答案另页"
         },
         {
           "id": "algo-cheat-sheet",
           "featured": false,
           "docType": "cheatsheet",
-          "badge": "速查手册 · 精华浓缩",
+          "badge": "速记卡",
           "title": "核心知识范围与速记小抄",
-          "subtitle": "知识模块映射、六大题型答题规范模板、必背数学公式、核心算法复杂度总表、六大极简反例库与压轴专题口诀",
+          "subtitle": "答题规范模板、常用公式、算法复杂度总表、六大反例与压轴专题口诀。",
           "md": "courses/algorithm/04_考前指南与速记/算法分析与设计_考纲总览与考前速记小抄.md",
           "pdf": "courses/algorithm/04_考前指南与速记/算法分析与设计_考纲总览与考前速记小抄.pdf",
           "buildFromMd": true,
           "slug": "algorithm/04-cheat-sheet.pdf",
           "downloadName": "算法分析与设计_考纲总览与考前速记小抄.pdf",
-          "tags": ["答题模板", "复杂度总表", "六大反例库"]
+          "note": "公式、总表与反例"
         }
       ]
     },
     {
       "id": "chinese-modernization",
       "name": "中国式现代化的理论与实践",
-      "category": "思想政治理论",
+      "category": "思政理论",
       "theme": "crimson",
       "icon": "book",
-      "summary": "系统梳理中国式现代化的核心理论表述、重要文献原文要点与最新实践案例数据，含专题目录关键词索引、导论过渡结语参考与全 11 大核心专题论述。",
+      "summary": "全课程核心理论表述、文献原文要点与案例数据梳理，含关键词索引与导论、过渡、结语参考。",
       "docs": [
         {
           "id": "modernization-topics",
           "featured": true,
           "docType": "compilation",
-          "badge": "核心汇编 · 全 11 专题",
-          "title": "《中国式现代化的理论与实践》核心专题论述汇编",
-          "subtitle": "涵盖党的领导、百年探索、人口规模、共同富裕、两个文明协调、生态文明、和平发展、人类文明新形态、中西比较、全面深化改革及科技自立自强与 AI 时代全 11 专题",
+          "badge": "专题汇编",
+          "title": "中国式现代化 · 核心专题论述汇编",
+          "subtitle": "覆盖党的领导、百年探索、人口规模、共同富裕、两个文明、生态文明、和平发展、人类文明新形态、中西比较、全面深化改革及科技自立自强与 AI 时代全 11 专题。",
           "pdf": "courses/chinese-modernization/中国式现代化_核心专题论述汇编.pdf",
           "buildFromMd": false,
           "slug": "chinese-modernization/core-topics-compilation.pdf",
           "downloadName": "中国式现代化_核心专题论述汇编.pdf",
-          "tags": ["全 11 专题", "关键词索引", "文献与案例数据", "导论结语参考"]
+          "note": "全 11 专题 · 关键词索引"
         }
       ]
     }
