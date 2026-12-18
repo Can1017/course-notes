@@ -631,10 +631,11 @@
       font-weight: 700;
     }
     .commit-note {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--muted);
+      text-decoration: none;
     }
+    .commit-note:hover { color: var(--ink); }
     .changelog {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -821,8 +822,8 @@
 
       <section class="changelog-section" id="changelog">
         <div class="section-head">
-          <h2>更新记录</h2>
-          <span class="commit-note" id="commit-tag"></span>
+          <h2>最近更新</h2>
+          <a class="commit-note" id="changelog-all-link" href="https://github.com/Can1017/course-notes/blob/main/CHANGELOG.md" target="_blank" rel="noopener">查看全部记录 →</a>
         </div>
         <div class="changelog" id="changelog-container"></div>
       </section>
@@ -1102,6 +1103,7 @@
           if (data.site.repoUrl) {
             document.getElementById("repo-link").href = data.site.repoUrl;
             document.getElementById("issue-link").href = data.site.repoUrl + "/issues";
+            document.getElementById("changelog-all-link").href = data.site.repoUrl + "/blob/main/CHANGELOG.md";
           }
         }
 
@@ -1117,14 +1119,11 @@
           <span>更新于 ${esc(shortTime || "刚刚")}</span>
         `;
 
-        if (data.commit) {
-          document.getElementById("commit-tag").textContent = data.commit;
-        }
-
         renderNavigation();
         renderCourses();
 
-        const cl = (data.changelog || []).map(item => `
+        const latestCl = (data.changelog || []).slice(0, 1);
+        const cl = latestCl.map(item => `
           <div class="cl-item">
             <div class="cl-head">${esc(item.heading)}</div>
             <ul class="cl-list">${(item.items || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
