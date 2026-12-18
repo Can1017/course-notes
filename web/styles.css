@@ -717,27 +717,6 @@ body.reading-open {
 .act-link.subtle { font-weight: 500; color: var(--muted); }
 .act-link.subtle:hover { color: var(--ink); border-bottom-color: var(--rule-strong); }
 
-/* Latest Update section */
-.updates-block {
-  padding: 36px 0 32px;
-  border-bottom: 1px solid var(--rule);
-  display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  gap: 20px 56px;
-  align-items: start;
-}
-.updates-aside h2 { margin: 0 0 6px; font-size: 15px; font-weight: 700; }
-.updates-aside a {
-  font-size: 13px;
-  color: var(--muted);
-  text-decoration: none;
-  border-bottom: 1px solid var(--rule-strong);
-}
-.updates-aside a:hover { color: var(--ink); border-bottom-color: var(--ink); }
-.cl-head { font-size: 14px; font-weight: 650; color: var(--ink); margin: 0 0 8px; }
-.cl-list { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; }
-.cl-list li { margin: 4px 0; }
-
 .empty-state {
   padding: 48px 0;
   text-align: center;
@@ -755,6 +734,12 @@ footer {
   font-size: 12.8px;
   color: var(--muted);
 }
+.footer-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.footer-links .sep { opacity: 0.45; }
 footer a {
   color: var(--ink-2);
   text-decoration: none;
@@ -1748,7 +1733,7 @@ html[data-theme="dark"] .pdf-desk.night-paper .pdf-sheet {
   .masthead { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .masthead-right { align-items: flex-start; }
   .course-pills { justify-content: flex-start; }
-  .course-block, .updates-block { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .course-block { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .course-aside { position: static; }
   .book-cover { width: 138px; padding: 14px 11px 12px 17px; }
   .book-title { font-size: 12.8px; }

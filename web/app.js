@@ -231,17 +231,6 @@ function renderCourses() {
   });
 }
 
-function renderLatestChangelog() {
-  const items = DATA.changelog || [];
-  if (!items.length) return;
-  const latest = items[0];
-  document.getElementById("updates-block").hidden = false;
-  document.getElementById("changelog-latest").innerHTML = `
-    <div class="cl-head">${esc(latest.heading)}</div>
-    <ul class="cl-list">${latest.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
-  `;
-}
-
 /* ===================================================================== */
 /* READER WORKSPACE CONTROLLER                                           */
 /* ===================================================================== */
@@ -1421,7 +1410,7 @@ async function init() {
   document.getElementById("hero-en").textContent = DATA.site.subtitle;
   document.getElementById("hero-desc").textContent = DATA.site.description;
   document.getElementById("repo-link").href = DATA.site.repoUrl;
-  document.getElementById("changelog-more").href = `${DATA.site.repoUrl}/blob/main/CHANGELOG.md`;
+  document.getElementById("footer-changelog").href = `${DATA.site.repoUrl}/blob/main/CHANGELOG.md`;
   document.getElementById("footer-issue").href = `${DATA.site.repoUrl}/issues`;
 
   const dateOnly = (DATA.updatedAt || "").split(" ")[0].replace(/-/g, ".");
@@ -1437,7 +1426,6 @@ async function init() {
 
   renderCoursePills();
   renderCourses();
-  renderLatestChangelog();
   ensureSearchIndex();
   openFromHash();
 }
