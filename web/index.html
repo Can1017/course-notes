@@ -841,11 +841,11 @@
     /* ---------- MODE 3: WEB EDITORIAL READING VIEW ---------- */
     .web-reader {
       display: none;
-      max-width: 1120px;
+      max-width: 1280px;
       margin: 0 auto;
       padding: 36px 28px 96px;
-      grid-template-columns: 248px minmax(0, 760px);
-      gap: 28px 56px;
+      grid-template-columns: var(--toc-w, 256px) 12px minmax(0, 1fr);
+      gap: 0 22px;
       align-items: start;
     }
     .web-reader.active { display: grid; }
@@ -855,9 +855,62 @@
       top: 24px;
       max-height: calc(100vh - 110px);
       overflow-y: auto;
-      padding-right: 12px;
-      border-right: 1px solid var(--rule);
+      padding-right: 6px;
     }
+
+    /* Draggable TOC Width Resizer (shared by Web Reader & PDF Book Desk) */
+    .toc-resizer {
+      position: sticky;
+      top: 24px;
+      height: calc(100vh - 110px);
+      width: 12px;
+      cursor: col-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      touch-action: none;
+      flex-shrink: 0;
+    }
+    .toc-resizer::before {
+      content: "";
+      width: 1px;
+      height: 100%;
+      background: var(--rule);
+      transition: width 0.14s ease, background 0.14s ease;
+    }
+    .toc-resizer::after {
+      content: "";
+      position: absolute;
+      width: 3px;
+      height: 36px;
+      border-radius: 999px;
+      background: var(--rule-strong);
+      opacity: 0.65;
+      transition: opacity 0.14s ease, background 0.14s ease, height 0.14s ease;
+    }
+    .toc-resizer:hover::before,
+    .toc-resizer.dragging::before {
+      width: 2px;
+      background: var(--r-ink, var(--ink));
+    }
+    .toc-resizer:hover::after,
+    .toc-resizer.dragging::after {
+      background: var(--r-ink, var(--ink));
+      opacity: 1;
+      height: 52px;
+    }
+    .toc-resizer.pdf-resizer {
+      position: relative;
+      top: 0;
+      height: 100%;
+      width: 10px;
+      background: transparent;
+      margin-left: -4px;
+      margin-right: -4px;
+      z-index: 12;
+    }
+    .pdf-toc-aside.collapsed + .pdf-resizer { display: none; }
     .toc-title {
       font-family: var(--mono);
       font-size: 11.5px;
@@ -894,7 +947,7 @@
     .toc-link.lv-3 { padding-left: 26px; font-size: 12px; }
 
     /* Article masthead & editorial typography */
-    .article-shell { min-width: 0; }
+    .article-shell { min-width: 0; max-width: 820px; width: 100%; margin: 0 auto; }
     .article-head {
       padding-bottom: 24px;
       margin-bottom: 28px;
@@ -980,6 +1033,13 @@
     .prose ul, .prose ol { margin: 0.4em 0 1.1em; padding-left: 1.55em; }
     .prose li { margin: 0.32em 0; }
     .prose strong { font-weight: 700; color: var(--ink); }
+    .prose a {
+      color: var(--r-ink, var(--ink));
+      text-decoration: none;
+      border-bottom: 1px solid var(--rule-strong);
+      transition: border-color 0.14s ease;
+    }
+    .prose a:hover { border-bottom-color: currentColor; }
     .prose hr, .prose .doc-pagebreak {
       border: 0;
       height: 1px;
@@ -1127,13 +1187,113 @@
     .pager-btn span { font-size: 13.5px; font-weight: 600; }
 
     /* ---------- MODE 1: FRAMELESS PDF.JS WARM-PAPER BOOK DESK ---------- */
+    .reader-viewport.is-pdf-mode {
+      overflow: hidden;
+    }
     .pdf-desk {
       display: none;
-      min-height: 100%;
+      height: 100%;
       background: var(--desk-bg);
-      padding: 26px 24px 72px;
+      position: relative;
     }
-    .pdf-desk.active { display: block; }
+    .pdf-desk.active { display: flex; }
+
+    /* Left collapsible PDF Outline / TOC Sidebar (works in both single & spread modes) */
+    .pdf-toc-aside {
+      width: var(--toc-w, 256px);
+      flex-shrink: 0;
+      height: 100%;
+      background: var(--bg);
+      border-right: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .pdf-toc-aside.collapsed { display: none; }
+    .pdf-toc-head {
+      padding: 13px 14px 10px;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      flex-shrink: 0;
+    }
+    .pdf-toc-close {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+    .pdf-toc-close:hover { background: var(--pill-bg); color: var(--ink); }
+    .pdf-toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 10px 10px 28px;
+      overflow-y: auto;
+      flex: 1 1 auto;
+    }
+    .pdf-toc-list li { margin: 2px 0; }
+    .pdf-toc-item {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.6px;
+      line-height: 1.42;
+      text-align: left;
+      padding: 5px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .pdf-toc-item:hover { background: var(--pill-bg); color: var(--ink); }
+    .pdf-toc-item.active {
+      background: var(--r-wash, var(--pill-bg));
+      color: var(--r-ink, var(--ink));
+      font-weight: 650;
+    }
+    .pdf-toc-item.lv-1 { color: var(--ink-2); font-weight: 600; margin-top: 6px; }
+    .pdf-toc-item.lv-2 { padding-left: 16px; }
+    .pdf-toc-item.lv-3 { padding-left: 24px; font-size: 11.8px; }
+    .pdf-toc-label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    .pdf-toc-pg {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+      opacity: 0.8;
+    }
+    .pdf-toc-item.active .pdf-toc-pg { color: var(--r-ink, var(--ink)); opacity: 1; }
+
+    .pdf-stage {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: auto;
+      padding: 20px 22px 64px;
+    }
 
     .pdf-status {
       text-align: center;
@@ -1148,7 +1308,6 @@
       justify-content: center;
       align-items: flex-start;
       gap: 14px;
-      max-width: 1440px;
       margin: 0 auto;
     }
     .pdf-spread-wrap.is-two-page {
@@ -1274,6 +1433,16 @@
         margin-bottom: 8px;
       }
       .toc-aside.mobile-open { display: block; }
+      .toc-resizer { display: none !important; }
+      .pdf-toc-aside {
+        position: absolute;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 25;
+        width: min(290px, 82vw);
+        box-shadow: 12px 0 32px rgba(0, 0, 0, 0.22);
+      }
       .hide-md { display: none !important; }
     }
     @media (max-width: 640px) {
@@ -1299,7 +1468,7 @@
         gap: 6px;
       }
       .rb-doc-select { display: none; }
-      .pdf-desk { padding: 14px 10px 56px; }
+      .pdf-stage { padding: 12px 8px 48px; }
     }
   </style>
   <script>
@@ -1393,10 +1562,19 @@
 
     <!-- PDF Desk Sub-Toolbar (Mode 1 Controls) -->
     <div class="pdf-subbar" id="pdf-subbar">
+      <div class="pdf-grp">
+        <button class="rb-tool" id="pdf-toc-toggle" type="button" title="展开 / 收起目录导航">目录</button>
+      </div>
       <div class="pdf-grp hide-md">
         <div class="pdf-seg">
           <button type="button" id="pdf-view-spread">双页摊开</button>
           <button type="button" id="pdf-view-stream">单页流</button>
+        </div>
+      </div>
+      <div class="pdf-grp hide-xs">
+        <div class="pdf-seg">
+          <button type="button" id="pdf-fit-width" title="按舒适页宽展开，文字清晰易读">适合页宽</button>
+          <button type="button" id="pdf-fit-page" title="整页完整收入一屏">适合整页</button>
         </div>
       </div>
       <div class="pdf-grp">
@@ -1407,7 +1585,7 @@
       </div>
       <div class="pdf-grp hide-xs">
         <button class="rb-tool" id="pdf-zoom-out" type="button" title="缩小">−</button>
-        <span class="pdf-page-meta" id="pdf-zoom-label" style="min-width:44px;text-align:center">100%</span>
+        <button class="rb-tool" id="pdf-zoom-reset" type="button" title="重置为 100%" style="min-width:52px;font-family:var(--mono);font-size:12px">100%</button>
         <button class="rb-tool" id="pdf-zoom-in" type="button" title="放大">+</button>
       </div>
       <div class="pdf-grp" id="pdf-night-wrap" style="display:none">
@@ -1422,6 +1600,7 @@
           <div class="toc-title">章节目录</div>
           <ul class="toc-list" id="toc-list"></ul>
         </aside>
+        <div class="toc-resizer" id="web-toc-resizer" role="separator" aria-orientation="vertical" title="左右拖动调整目录宽度（双击恢复默认）"></div>
         <article class="article-shell">
           <header class="article-head" id="article-head"></header>
           <div class="prose" id="article-prose"></div>
@@ -1429,16 +1608,26 @@
         </article>
       </div>
 
-      <!-- Mode 1: Frameless PDF.js Warm-Paper Book Desk -->
+      <!-- Mode 1: Frameless PDF.js Warm-Paper Book Desk (with Left Outline Sidebar) -->
       <div class="pdf-desk night-paper" id="pdf-desk">
-        <div class="pdf-status" id="pdf-status">正在铺开原版 PDF 书页…</div>
-        <div class="pdf-spread-wrap" id="pdf-spread-wrap"></div>
-        <div class="spread-nav-row" id="spread-nav-row" style="display:none">
-          <button class="spread-nav-btn" id="spread-prev-bottom" type="button">← 上一对页</button>
-          <span class="pdf-page-meta" id="spread-range-label"></span>
-          <button class="spread-nav-btn" id="spread-next-bottom" type="button">下一对页 →</button>
+        <aside class="pdf-toc-aside" id="pdf-toc-aside" aria-label="PDF 章节目录">
+          <div class="pdf-toc-head">
+            <span>文档目录</span>
+            <button class="pdf-toc-close" id="pdf-toc-close" type="button" title="收起目录">✕</button>
+          </div>
+          <ul class="pdf-toc-list" id="pdf-toc-list"></ul>
+        </aside>
+        <div class="toc-resizer pdf-resizer" id="pdf-toc-resizer" role="separator" aria-orientation="vertical" title="左右拖动调整目录宽度（双击恢复默认）"></div>
+        <div class="pdf-stage" id="pdf-stage">
+          <div class="pdf-status" id="pdf-status">正在铺开原版 PDF 书页…</div>
+          <div class="pdf-spread-wrap" id="pdf-spread-wrap"></div>
+          <div class="spread-nav-row" id="spread-nav-row" style="display:none">
+            <button class="spread-nav-btn" id="spread-prev-bottom" type="button">← 上一对页</button>
+            <span class="pdf-page-meta" id="spread-range-label"></span>
+            <button class="spread-nav-btn" id="spread-next-bottom" type="button">下一对页 →</button>
+          </div>
+          <div class="pdf-stream-wrap" id="pdf-stream-wrap" style="display:none"></div>
         </div>
-        <div class="pdf-stream-wrap" id="pdf-stream-wrap" style="display:none"></div>
       </div>
     </div>
   </div>
@@ -1474,6 +1663,7 @@
     let curDoc = null;
     let curMode = "web"; // "web" | "pdf"
     let proseSize = parseInt(localStorage.getItem("notes-prose-size") || "16", 10);
+    let tocWidth = parseInt(localStorage.getItem("notes-toc-width") || "256", 10);
     let articleCache = new Map();
     let tocObserver = null;
 
@@ -1482,11 +1672,15 @@
     let pdfDoc = null;
     let pdfDocUrl = "";
     let pdfViewMode = window.innerWidth >= 960 ? "spread" : "stream"; // "spread" | "stream"
+    let pdfFitMode = "width"; // "width" (comfortable readable size) | "page" (whole page in view)
+    let pdfTocOpen = window.innerWidth >= 1024;
+    let pdfOutlineItems = [];
     let pdfPage = 1;
     let pdfZoom = 1.0;
     let pdfNightPaper = true;
     let pdfRenderToken = 0;
     let streamObserver = null;
+    let pdfResizeTimer = null;
 
     function esc(s) {
       return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1743,6 +1937,7 @@
       document.getElementById("web-reader").classList.toggle("active", isWeb);
       document.getElementById("pdf-desk").classList.toggle("active", !isWeb);
       document.getElementById("pdf-subbar").classList.toggle("active", !isWeb);
+      document.getElementById("reader-viewport").classList.toggle("is-pdf-mode", !isWeb);
 
       // Show/hide mode-specific right controls
       const isNarrow = window.innerWidth <= 960;
@@ -1824,6 +2019,11 @@
           articleCache.set(curDoc.htmlUrl, html);
         }
         prose.innerHTML = html;
+        // Open external practice links (e.g. LeetCode) safely in new tab
+        prose.querySelectorAll("a[href^='http']").forEach(a => {
+          a.setAttribute("target", "_blank");
+          a.setAttribute("rel", "noopener noreferrer");
+        });
 
         // Render KaTeX formulas on Pandoc .math.inline / .math.display spans
         if (window.katex) {
@@ -1878,11 +2078,102 @@
       document.getElementById("pdf-page-input").max = String(total || 1);
       document.getElementById("pdf-page-input").value = String(pdfPage);
       document.getElementById("pdf-page-total").textContent = `/ ${total || "—"}`;
-      document.getElementById("pdf-zoom-label").textContent = `${Math.round(pdfZoom * 100)}%`;
+      document.getElementById("pdf-zoom-reset").textContent = `${Math.round(pdfZoom * 100)}%`;
 
       const isSpread = pdfViewMode === "spread" && window.innerWidth >= 960;
       document.getElementById("pdf-view-spread").classList.toggle("active", isSpread);
       document.getElementById("pdf-view-stream").classList.toggle("active", !isSpread);
+      document.getElementById("pdf-fit-width").classList.toggle("active", pdfFitMode === "width");
+      document.getElementById("pdf-fit-page").classList.toggle("active", pdfFitMode === "page");
+
+      const tocAside = document.getElementById("pdf-toc-aside");
+      tocAside.classList.toggle("collapsed", !pdfTocOpen);
+      document.getElementById("pdf-toc-toggle").classList.toggle("active", pdfTocOpen);
+      highlightPdfToc();
+    }
+
+    async function extractPdfOutline(doc) {
+      const flat = [];
+      async function resolveDestPage(dest) {
+        try {
+          const arr = typeof dest === "string" ? await doc.getDestination(dest) : dest;
+          if (Array.isArray(arr) && arr[0]) {
+            const ref = arr[0];
+            if (typeof ref === "number") return ref + 1;
+            const idx = await doc.getPageIndex(ref);
+            return idx + 1;
+          }
+        } catch (_) {}
+        return null;
+      }
+      async function walk(items, level) {
+        if (!Array.isArray(items)) return;
+        for (const item of items) {
+          const title = (item.title || "").trim();
+          const pg = item.dest ? await resolveDestPage(item.dest) : null;
+          if (title && pg) flat.push({ title, page: pg, level: Math.min(level, 3) });
+          if (item.items && item.items.length) await walk(item.items, level + 1);
+        }
+      }
+      try {
+        const raw = await doc.getOutline();
+        if (raw && raw.length) await walk(raw, 1);
+      } catch (_) {}
+
+      if (flat.length) return flat;
+      if (Array.isArray(curDoc?.pdfOutline) && curDoc.pdfOutline.length) {
+        return curDoc.pdfOutline.map(x => ({
+          title: x.title,
+          page: x.page,
+          level: x.level || 1,
+        }));
+      }
+      const fallback = [];
+      for (let p = 1; p <= doc.numPages; p++) {
+        fallback.push({ title: `第 ${p} 页`, page: p, level: 1 });
+      }
+      return fallback;
+    }
+
+    function renderPdfToc() {
+      const list = document.getElementById("pdf-toc-list");
+      list.innerHTML = pdfOutlineItems.map((item, idx) => `
+        <li>
+          <button class="pdf-toc-item lv-${item.level}" type="button" data-toc-idx="${idx}" data-page="${item.page}">
+            <span class="pdf-toc-label">${esc(item.title)}</span>
+            <span class="pdf-toc-pg">P.${item.page}</span>
+          </button>
+        </li>
+      `).join("");
+      list.querySelectorAll(".pdf-toc-item").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const targetPage = parseInt(btn.dataset.page, 10);
+          if (Number.isFinite(targetPage)) {
+            jumpPdfPage(targetPage);
+            if (window.innerWidth <= 960) {
+              pdfTocOpen = false;
+              syncPdfControls();
+            }
+          }
+        });
+      });
+      highlightPdfToc();
+    }
+
+    function highlightPdfToc() {
+      if (!pdfOutlineItems.length) return;
+      const isSpread = pdfViewMode === "spread" && window.innerWidth >= 960;
+      const maxVisible = isSpread ? Math.min(pdfDoc?.numPages || pdfPage, pdfPage + 1) : pdfPage;
+      let activeIdx = 0;
+      for (let i = 0; i < pdfOutlineItems.length; i++) {
+        if (pdfOutlineItems[i].page <= maxVisible) activeIdx = i;
+        else break;
+      }
+      const list = document.getElementById("pdf-toc-list");
+      list.querySelectorAll(".pdf-toc-item").forEach(btn => {
+        const isAct = parseInt(btn.dataset.tocIdx, 10) === activeIdx;
+        btn.classList.toggle("active", isAct);
+      });
     }
 
     async function loadPdfDesk() {
@@ -1902,7 +2193,10 @@
       const saved = parseInt(localStorage.getItem(pdfProgressKey(curDoc)) || "1", 10);
       pdfPage = Number.isFinite(saved) && saved >= 1 ? saved : 1;
       pdfZoom = 1.0;
-      if (window.innerWidth < 960) pdfViewMode = "stream";
+      if (window.innerWidth < 960) {
+        pdfViewMode = "stream";
+        pdfTocOpen = false;
+      }
 
       try {
         const pdfjsLib = await getPdfJs();
@@ -1915,10 +2209,12 @@
           });
           pdfDoc = await loadingTask.promise;
           pdfDocUrl = curDoc.pdfUrl;
+          pdfOutlineItems = await extractPdfOutline(pdfDoc);
         }
         if (pdfPage > pdfDoc.numPages) pdfPage = 1;
         status.style.display = "none";
         syncPdfControls();
+        renderPdfToc();
         renderPdfView();
       } catch (err) {
         status.innerHTML = `PDF 书桌渲染失败（${esc(err.message)}），可 <a href="${esc(curDoc.pdfUrl)}" target="_blank" rel="noopener" style="color:var(--r-ink)">在新窗口打开原版 PDF</a>。`;
@@ -1964,13 +2260,15 @@
       const spreadWrap = document.getElementById("pdf-spread-wrap");
       const spreadNav = document.getElementById("spread-nav-row");
       const streamWrap = document.getElementById("pdf-stream-wrap");
-      const viewport = document.getElementById("reader-viewport");
+      const stage = document.getElementById("pdf-stage");
 
       const useSpread = pdfViewMode === "spread" && window.innerWidth >= 960;
       syncPdfControls();
 
+      const stageW = Math.max(stage.clientWidth - 44, 300);
+      const stageH = Math.max(stage.clientHeight - 40, 460);
+
       if (useSpread) {
-        // Align to odd-even spread pairs: (1,2), (3,4)...
         const leftPage = pdfPage % 2 === 0 ? pdfPage - 1 : pdfPage;
         const rightPage = leftPage + 1 <= pdfDoc.numPages ? leftPage + 1 : null;
         pdfPage = leftPage;
@@ -1983,15 +2281,21 @@
         spreadWrap.classList.toggle("is-two-page", !!rightPage);
         spreadNav.style.display = "flex";
 
-        const availW = Math.min(viewport.clientWidth - 64, 1360);
-        const availH = Math.max(viewport.clientHeight - 120, 480);
         const firstPageObj = await pdfDoc.getPage(leftPage);
         if (token !== pdfRenderToken) return;
         const vp1 = firstPageObj.getViewport({ scale: 1 });
         const ratio = vp1.width / vp1.height;
-        const maxByHeight = availH * ratio;
-        const maxByWidth = rightPage ? (availW - 12) / 2 : Math.min(availW, 780);
-        const pageWidth = Math.max(260, Math.min(maxByHeight, maxByWidth) * pdfZoom);
+
+        const maxByWidth = rightPage ? (stageW - 10) / 2 : Math.min(stageW, 860);
+        let basePageWidth;
+        if (pdfFitMode === "page") {
+          const maxByHeight = (stageH - 64) * ratio;
+          basePageWidth = Math.min(maxByHeight, maxByWidth);
+        } else {
+          // Comfortable readable width: fills desk generously (up to 700px per page)
+          basePageWidth = Math.min(maxByWidth, 700);
+        }
+        const pageWidth = Math.max(280, basePageWidth * pdfZoom);
 
         spreadWrap.innerHTML = "";
         const leftSheet = await renderCanvasPage(leftPage, pageWidth, token);
@@ -2008,9 +2312,8 @@
           rightPage ? `第 ${leftPage}–${rightPage} 页 / 共 ${pdfDoc.numPages} 页` : `第 ${leftPage} 页 / 共 ${pdfDoc.numPages} 页`;
         document.getElementById("spread-prev-bottom").disabled = leftPage <= 1;
         document.getElementById("spread-next-bottom").disabled = (rightPage || leftPage) >= pdfDoc.numPages;
-        viewport.scrollTop = 0;
+        stage.scrollTop = 0;
       } else {
-        // Continuous single-page stream with lazy IntersectionObserver rendering
         spreadWrap.style.display = "none";
         spreadWrap.innerHTML = "";
         spreadNav.style.display = "none";
@@ -2021,8 +2324,14 @@
         if (token !== pdfRenderToken) return;
         const vp1 = firstPageObj.getViewport({ scale: 1 });
         const aspect = vp1.height / vp1.width;
-        const baseW = Math.min(viewport.clientWidth - 32, 820) * pdfZoom;
-        const pageW = Math.max(280, baseW);
+        const ratio = vp1.width / vp1.height;
+        let baseW;
+        if (pdfFitMode === "page" && window.innerWidth >= 640) {
+          baseW = Math.min((stageH - 20) * ratio, stageW);
+        } else {
+          baseW = Math.min(stageW, 880);
+        }
+        const pageW = Math.max(280, baseW * pdfZoom);
         const estH = Math.round(pageW * aspect);
 
         const placeholders = [];
@@ -2058,18 +2367,17 @@
             if (entry.isIntersecting) {
               renderHolder(entry.target);
               const p = parseInt(entry.target.dataset.page, 10);
-              if (entry.intersectionRatio >= 0.3) {
+              if (entry.intersectionRatio >= 0.25) {
                 pdfPage = p;
                 savePdfPage(p);
                 syncPdfControls();
               }
             }
           });
-        }, { root: viewport, rootMargin: "500px 0px 500px 0px", threshold: [0, 0.35] });
+        }, { root: stage, rootMargin: "600px 0px 600px 0px", threshold: [0, 0.28] });
 
         placeholders.forEach(h => streamObserver.observe(h));
 
-        // Scroll to remembered page if > 1
         if (pdfPage > 1 && placeholders[pdfPage - 1]) {
           placeholders[pdfPage - 1].scrollIntoView({ behavior: "instant", block: "start" });
         }
@@ -2154,8 +2462,17 @@
       });
 
       // PDF Desk events
+      const togglePdfToc = () => {
+        pdfTocOpen = !pdfTocOpen;
+        syncPdfControls();
+        if (pdfDoc && window.innerWidth >= 960) renderPdfView();
+      };
+      document.getElementById("pdf-toc-toggle").addEventListener("click", togglePdfToc);
+      document.getElementById("pdf-toc-close").addEventListener("click", togglePdfToc);
       document.getElementById("pdf-view-spread").addEventListener("click", () => { pdfViewMode = "spread"; renderPdfView(); });
       document.getElementById("pdf-view-stream").addEventListener("click", () => { pdfViewMode = "stream"; renderPdfView(); });
+      document.getElementById("pdf-fit-width").addEventListener("click", () => { pdfFitMode = "width"; pdfZoom = 1.0; renderPdfView(); });
+      document.getElementById("pdf-fit-page").addEventListener("click", () => { pdfFitMode = "page"; pdfZoom = 1.0; renderPdfView(); });
       document.getElementById("pdf-prev").addEventListener("click", () => stepPdfPage(-1));
       document.getElementById("pdf-next").addEventListener("click", () => stepPdfPage(1));
       document.getElementById("spread-prev-bottom").addEventListener("click", () => stepPdfPage(-1));
@@ -2165,17 +2482,71 @@
         if (Number.isFinite(val)) jumpPdfPage(val);
       });
       document.getElementById("pdf-zoom-out").addEventListener("click", () => {
-        pdfZoom = Math.max(0.7, +(pdfZoom - 0.15).toFixed(2));
+        pdfZoom = Math.max(0.65, +(pdfZoom - 0.15).toFixed(2));
+        renderPdfView();
+      });
+      document.getElementById("pdf-zoom-reset").addEventListener("click", () => {
+        pdfZoom = 1.0;
         renderPdfView();
       });
       document.getElementById("pdf-zoom-in").addEventListener("click", () => {
-        pdfZoom = Math.min(1.6, +(pdfZoom + 0.15).toFixed(2));
+        pdfZoom = Math.min(1.75, +(pdfZoom + 0.15).toFixed(2));
         renderPdfView();
       });
       document.getElementById("pdf-night-toggle").addEventListener("click", () => {
         pdfNightPaper = !pdfNightPaper;
         syncThemeButtons();
       });
+      window.addEventListener("resize", () => {
+        if (!readerOpen || curMode !== "pdf" || !pdfDoc) return;
+        clearTimeout(pdfResizeTimer);
+        pdfResizeTimer = setTimeout(() => renderPdfView(), 180);
+      });
+
+      // Draggable TOC width splitter for BOTH Web Editorial Reader & PDF Book Desk
+      const applyTocWidth = w => {
+        tocWidth = Math.max(176, Math.min(440, Math.round(w)));
+        document.getElementById("reader-overlay").style.setProperty("--toc-w", `${tocWidth}px`);
+      };
+      applyTocWidth(Number.isFinite(tocWidth) ? tocWidth : 256);
+
+      const bindTocResizer = (el, isPdf) => {
+        if (!el) return;
+        el.addEventListener("pointerdown", e => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          const startX = e.clientX;
+          const startW = tocWidth;
+          el.classList.add("dragging");
+          el.setPointerCapture(e.pointerId);
+          document.body.style.userSelect = "none";
+          document.body.style.cursor = "col-resize";
+
+          const onMove = ev => {
+            applyTocWidth(startW + (ev.clientX - startX));
+          };
+          const onUp = () => {
+            el.classList.remove("dragging");
+            document.body.style.userSelect = "";
+            document.body.style.cursor = "";
+            try { localStorage.setItem("notes-toc-width", String(tocWidth)); } catch (_) {}
+            el.removeEventListener("pointermove", onMove);
+            el.removeEventListener("pointerup", onUp);
+            el.removeEventListener("pointercancel", onUp);
+            if (isPdf && pdfDoc && curMode === "pdf") renderPdfView();
+          };
+          el.addEventListener("pointermove", onMove);
+          el.addEventListener("pointerup", onUp);
+          el.addEventListener("pointercancel", onUp);
+        });
+        el.addEventListener("dblclick", () => {
+          applyTocWidth(256);
+          try { localStorage.setItem("notes-toc-width", "256"); } catch (_) {}
+          if (isPdf && pdfDoc && curMode === "pdf") renderPdfView();
+        });
+      };
+      bindTocResizer(document.getElementById("web-toc-resizer"), false);
+      bindTocResizer(document.getElementById("pdf-toc-resizer"), true);
 
       // Global keyboard shortcuts
       document.addEventListener("keydown", e => {

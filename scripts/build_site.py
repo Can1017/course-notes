@@ -88,7 +88,7 @@ def assemble_algorithm_compendium(course_dir: pathlib.Path, out_md: pathlib.Path
     )
     p2 = p2.replace("(figures/", "(02_作业精解/figures/")
     p2 = replace_numbers(p2, "表", {1: 6, 2: 7, 3: 8})
-    p2 = replace_numbers(p2, "图", {1: 7})
+    p2 = replace_numbers(p2, "图", {1: 10})
     p2 = p2.replace(
         "# 第一部分　作业一原题与标准精解（基础知识、分治策略）",
         "# 作业一　原题与标准精解（基础知识、分治策略）",
@@ -103,7 +103,7 @@ def assemble_algorithm_compendium(course_dir: pathlib.Path, out_md: pathlib.Path
     )
     p3 = p3.replace("(figures/", "(03_模拟预测卷/figures/")
     p3 = replace_numbers(p3, "表", {1: 9})
-    p3 = replace_numbers(p3, "图", {1: 8})
+    p3 = replace_numbers(p3, "图", {1: 11})
     p3 = p3.replace(
         "# 第一部分　期末闭卷模拟预测卷（满分 100 分）",
         "# 模拟预测卷　期末闭卷仿真试题（满分 100 分）",
@@ -116,22 +116,11 @@ def assemble_algorithm_compendium(course_dir: pathlib.Path, out_md: pathlib.Path
     if note_m:
         p3 = note_m.group(2).replace("\n\n## 一、", f"\n\n{note_m.group(1)}\n## 一、", 1)
 
-    parts = [p0, p1, p2, p3]
-    lab1_md = course_dir / "05_实验精讲/算法分析与设计_实验一强化学习演进精讲.md"
-    if lab1_md.is_file():
-        p4 = strip_frontmatter(lab1_md.read_text(encoding="utf-8"))
-        p4 = shift_headings(p4, 1)
-        p4 = p4.replace("(figures/", "(05_实验精讲/figures/")
-        p4 = replace_numbers(p4, "表", {1: 10, 2: 11, 3: 12, 4: 13})
-        p4 = replace_numbers(p4, "图", {1: 9})
-        p4 = "# 实验一精讲　强化学习演进（GridWorld）\n\n" + p4
-        parts.append(p4)
-
     tz_bj = dt.timezone(dt.timedelta(hours=8))
     today = dt.datetime.now(tz_bj).strftime("%Y-%m-%d")
     frontmatter = f"""---
 title: 《算法分析与设计》期末复习全书汇总
-subtitle: 知识速记 · 核心精讲 · 平时作业原题精解 · 模拟预测卷 · 实验一强化学习精讲
+subtitle: 知识速记 · 核心精讲 · 平时作业原题精解 · 闭卷模拟预测卷
 author: 课程复习整理
 org: 北京大学软件与微电子学院 · 2026 秋
 date: {today}
@@ -140,7 +129,7 @@ cover: true
 ---
 
 """
-    combined = frontmatter + "\n\n<!-- pagebreak -->\n\n".join(parts) + "\n"
+    combined = frontmatter + "\n\n<!-- pagebreak -->\n\n".join([p0, p1, p2, p3]) + "\n"
     out_md.write_text(combined, encoding="utf-8")
     print(f"[compendium] Generated {out_md.relative_to(ROOT)} ({len(combined.splitlines())} lines)")
 
@@ -269,6 +258,8 @@ def compile_markdown_to_web_html(
         inner_html = m.group(3)
         plain = re.sub(r"<[^>]+>", "", inner_html)
         plain = html_lib.unescape(re.sub(r"\s+", " ", plain)).strip()
+        for tex, rep in ((r"\log", "log"), (r"\times", "×"), (r"\le", "≤"), (r"\ge", "≥"), (r"\to", "→")):
+            plain = plain.replace(tex, rep)
         sec_idx += 1
         hid = f"sec-{sec_idx}"
         if plain:
@@ -416,6 +407,8 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
                 "note": doc.get("note", ""),
                 "tags": doc.get("tags", []),
             }
+            if doc.get("pdfOutline"):
+                entry["pdfOutline"] = doc["pdfOutline"]
             if doc.get("md"):
                 md_path = ROOT / doc["md"]
                 entry["sourceUrl"] = f"{repo_url}/blob/main/{doc['md']}"
