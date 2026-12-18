@@ -1,20 +1,50 @@
 # 课程复习笔记与专题资料库
 
-统一的多课程复习笔记与专题资料静态站点，支持在线预览、一键下载与推送自动更新。
+统一的多课程复习笔记与专题资料静态站点，支持「网页精读 × 原版 PDF 双页书桌」双模阅读、全站全文检索、章节/页码直达分享与推送自动构建发布。
 
-- **在线主页（GitHub Pages，推送自动更新）**：<https://can1017.github.io/course-notes/>
+- **在线主页（唯一权威发布版，推送自动更新）**：<https://can1017.github.io/course-notes/>
 - **已收录课程**：
-  1. **《算法分析与设计》**：四合一复习全书汇总 + 核心考点精讲 + 平时作业原题精解 + 模拟预测卷与解析 + 速记小抄（Markdown 驱动，推送自动调用 [`cn-doc-typeset`](https://github.com/Can1017/cn-doc-typeset) 重编 PDF）
-  2. **《中国式现代化的理论与实践》**：核心专题论述汇编（13 页，全 11 专题 + 关键词索引 + 文献案例数据 + 导论过渡结语参考）
+  1. **《算法分析与设计》**：四合一复习全书汇总 + 核心考点精讲 + 平时作业原题精解 + 模拟预测卷与解析（网页端逐题折叠自测）+ 速记小抄（仓库仅托管 Markdown 原稿与配图，CI 锁定 [`cn-doc-typeset`](https://github.com/Can1017/cn-doc-typeset) 版本自动编译唯一标准 PDF 并启用全局 + 分节局部智能分页）
+  2. **《中国式现代化的理论与实践》**：核心专题论述汇编（13 页原版 PDF 完整保留 + 忠实提取网页精读版，全 11 专题与关键词索引）
 
-## 如何新增课程或更新资料
+## 项目结构
 
-1. **新增一门课程 / 一份 PDF**：
-   - 将 `.md` 或 `.pdf` 放入 `courses/<course-id>/`；
-   - 在 `courses.json` 中登记一条配置（Markdown 源码设 `"buildFromMd": true`，现成 PDF 设 `"buildFromMd": false`）；
-   - 更新 `CHANGELOG.md` 后 `git push`，GitHub Actions 约 1 分钟内自动完成编译并发布。
-2. **本地一键编译与打包**：
+```text
+course-notes/
+├── site.json                    # 站点全局配置与课程展示顺序
+├── courses/
+│   ├── algorithm/               # 算法分析与设计（独立课程目录）
+│   │   ├── course.json          # 本门课文档清单、主题色与构建钩子
+│   │   ├── assemble.py          # 四合一全书汇总组装脚本
+│   │   └── 01_复习资料 ... 04_考前指南与速记/
+│   └── chinese-modernization/   # 中国式现代化（独立课程目录）
+│       ├── course.json
+│       ├── 中国式现代化_核心专题论述汇编.md
+│       └── 中国式现代化_核心专题论述汇编.pdf
+├── scripts/
+│   ├── build_site.py            # 通用多课程 PDF 编译、质量审计与静态站点构建器
+│   └── new_course.py            # 一键初始化新课程目录的脚手架脚本
+└── web/
+    ├── index.html               # 阅读器页面骨架
+    ├── styles.css               # 样式与 6 套课程主题色（indigo/crimson/jade/teal/amber/plum）
+    └── app.js                   # 全文检索、网页精读与 PDF.js 双页书桌逻辑
+```
+
+## 3 步新增一门课程
+
+1. **一键初始化课程目录与 `course.json`**：
    ```bash
-   python3 scripts/build_site.py --rebuild-pdfs
+   python3 scripts/new_course.py operating-systems --name "操作系统" --category "专业课" --theme teal
    ```
-3. **可选开启 Cloudflare 同步**：在仓库 `Settings → Secrets and variables → Actions` 配置 `CLOUDFLARE_API_TOKEN` 与 `CLOUDFLARE_ACCOUNT_ID` 即可在每次推送时自动同步至 Cloudflare Workers Static Assets。
+2. **编写 Markdown 或放入静态 PDF**：
+   - 编辑新生成的 `courses/<course-id>/course.json` 与 `.md` 原稿（由 Markdown 自动编译设 `"buildFromMd": true` + `"balance": true`；现成静态 PDF 设 `"buildFromMd": false`）。
+3. **本地构建验证并推送上线**：
+   ```bash
+   npm ci
+   uv run --with typst --with pypdf --with pymupdf python3 scripts/build_site.py --rebuild-pdfs
+   ```
+   更新 `CHANGELOG.md` 后 `git push`，GitHub Actions 约 1 分钟内自动完成 PDF 编译、审计与上线。
+
+## 版本与可复现性
+
+- 为避免本机字体与云端字体差异导致双版本页码分歧，Markdown 驱动的 PDF 不纳入 Git 追踪，以 GitHub Pages 线上发布版作为唯一标准版；每次构建的 `courseCommit`、`skillCommit` 与各 PDF 的 `pdfSha256` 均记录于线上 `manifest.json`。

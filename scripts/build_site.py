@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Multi-course review portal builder:
-1. Optional PDF rebuild via cn-doc-typeset for Markdown-backed docs (and compendium auto-assembly).
-2. Compiles Markdown-backed docs into clean Web-Reading HTML fragments + structured TOC via Pandoc.
-3. Bundles self-hosted PDF.js and KaTeX assets into dist/vendor/ (zero third-party CDN reliance).
-4. Packages static PDFs + web articles + manifest.json + web/index.html into dist/.
+"""Multi-course review portal builder (modular per-course architecture):
+1. Loads site.json and discovers courses/*/course.json (respecting site.json courseOrder).
+2. Runs optional per-course preBuild hooks (e.g. compendium assembly) and rebuilds Markdown-backed PDFs
+   via cn-doc-typeset (supporting --balance global + local per-section pagination).
+3. Compiles Markdown-backed docs into Web-Reading HTML fragments with stable heading anchors,
+   content-hash deduplicated figure assets, per-question collapsible exam answers, and full-text search index.
+4. Bundles self-hosted PDF.js & KaTeX into dist/vendor/ and copies static frontend files from web/.
+5. Prints a post-build PDF quality audit summary (pages, links, pagination warnings) when pymupdf is available.
 """
 from __future__ import annotations
 
@@ -17,6 +20,7 @@ import pathlib
 import re
 import shutil
 import subprocess
+import sys
 import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -51,88 +55,70 @@ def strip_frontmatter(text: str) -> str:
     return text[m.end():].strip() if m else text.strip()
 
 
-def shift_headings(text: str, delta: int) -> str:
-    out = []
-    in_code = False
-    for line in text.splitlines():
-        if line.strip().startswith("```"):
-            in_code = not in_code
-        if not in_code and re.match(r"^#{1,5}\s", line):
-            line = "#" * delta + line
-        out.append(line)
-    return "\n".join(out)
+def resolve_course_file(course_dir: pathlib.Path, rel_or_repo_path: str) -> pathlib.Path:
+    """Resolve a path declared in course.json (prefers course-relative, falls back to repo-relative)."""
+    cand = course_dir / rel_or_repo_path
+    if cand.exists() or not rel_or_repo_path.startswith("courses/"):
+        return cand
+    return ROOT / rel_or_repo_path
 
 
-def replace_numbers(text: str, prefix: str, mapping: dict[int, int]) -> str:
-    keys = "|".join(str(k) for k in sorted(mapping.keys(), reverse=True))
-    pat = re.compile(rf"(?<!原教材)(?<!教材)({prefix}\s*)({keys})(?!\.\d|\d)")
-    return pat.sub(lambda m: f"{m.group(1)}{mapping[int(m.group(2))]}", text)
+def load_portal_config() -> dict:
+    """Load site.json + courses/*/course.json (falls back to legacy courses.json if site.json absent)."""
+    site_path = ROOT / "site.json"
+    if not site_path.is_file():
+        legacy = ROOT / "courses.json"
+        if legacy.is_file():
+            cfg = json.loads(legacy.read_text(encoding="utf-8"))
+            for c in cfg.get("courses", []):
+                c["_dir"] = ROOT / "courses" / c["id"]
+            return cfg
+        raise FileNotFoundError("Missing site.json (and legacy courses.json)")
+
+    site_cfg = json.loads(site_path.read_text(encoding="utf-8"))
+    courses_root = ROOT / "courses"
+    discovered: dict[str, dict] = {}
+    for cj in sorted(courses_root.glob("*/course.json")):
+        c = json.loads(cj.read_text(encoding="utf-8"))
+        cid = c.get("id") or cj.parent.name
+        c["id"] = cid
+        c["_dir"] = cj.parent
+        discovered[cid] = c
+
+    ordered: list[dict] = []
+    seen: set[str] = set()
+    for cid in site_cfg.get("courseOrder", []):
+        if cid in discovered:
+            ordered.append(discovered[cid])
+            seen.add(cid)
+    for cid in sorted(discovered):
+        if cid not in seen:
+            ordered.append(discovered[cid])
+
+    return {"site": site_cfg, "courses": ordered}
 
 
-def assemble_algorithm_compendium(course_dir: pathlib.Path, out_md: pathlib.Path) -> None:
-    """Re-generate Algorithm 4-in-1 compendium Markdown directly from its 4 modules."""
-    p0 = strip_frontmatter(
-        (course_dir / "04_考前指南与速记/算法分析与设计_考纲总览与考前速记小抄.md").read_text(encoding="utf-8")
-    )
-    p0 = shift_headings(p0, 1)
-    p0 = p0.replace("## 三、考前两页终极速记小抄", "## 三、考前核心速记小抄")
-    p0 = "# 导读篇　知识范围、答题规范与速记卡\n\n" + p0
-
-    p1 = strip_frontmatter(
-        (course_dir / "01_复习资料/算法分析与设计_核心考点精讲.md").read_text(encoding="utf-8")
-    )
-    p1 = p1.replace("(figures/", "(01_复习资料/figures/")
-    p1 = replace_numbers(p1, "表", {1: 3, 2: 4, 3: 5})
-
-    p2 = strip_frontmatter(
-        (course_dir / "02_作业精解/算法分析与设计_平时作业标准精解.md").read_text(encoding="utf-8")
-    )
-    p2 = p2.replace("(figures/", "(02_作业精解/figures/")
-    p2 = replace_numbers(p2, "表", {1: 6, 2: 7, 3: 8})
-    p2 = replace_numbers(p2, "图", {1: 10})
-    p2 = p2.replace(
-        "# 第一部分　作业一原题与标准精解（基础知识、分治策略）",
-        "# 作业一　原题与标准精解（基础知识、分治策略）",
-    )
-    p2 = p2.replace(
-        "# 第二部分　作业二原题与标准精解（动态规划、贪心策略、回溯法）",
-        "<!-- pagebreak -->\n\n# 作业二　原题与标准精解（动态规划、贪心策略、回溯法）",
-    )
-
-    p3 = strip_frontmatter(
-        (course_dir / "03_模拟预测卷/算法分析与设计_期末闭卷模拟预测卷与解析.md").read_text(encoding="utf-8")
-    )
-    p3 = p3.replace("(figures/", "(03_模拟预测卷/figures/")
-    p3 = replace_numbers(p3, "表", {1: 9})
-    p3 = replace_numbers(p3, "图", {1: 11})
-    p3 = p3.replace(
-        "# 第一部分　期末闭卷模拟预测卷（满分 100 分）",
-        "# 模拟预测卷　期末闭卷仿真试题（满分 100 分）",
-    )
-    p3 = p3.replace(
-        "# 第二部分　参考答案与评分采分点",
-        "# 模拟预测卷解析　参考答案与评分采分点",
-    )
-    note_m = re.match(r"^(> \[!NOTE\]\n> .*?\n)\n+(# 模拟预测卷.*)", p3, flags=re.S)
-    if note_m:
-        p3 = note_m.group(2).replace("\n\n## 一、", f"\n\n{note_m.group(1)}\n## 一、", 1)
-
+def run_declarative_compendium(course_dir: pathlib.Path, comp: dict) -> None:
+    """Zero-code compendium builder for courses declaring `compendium: {outputMd, title, parts}`."""
+    parts_md = []
+    for p in comp.get("parts", []):
+        src = resolve_course_file(course_dir, p)
+        parts_md.append(strip_frontmatter(src.read_text(encoding="utf-8")))
     tz_bj = dt.timezone(dt.timedelta(hours=8))
     today = dt.datetime.now(tz_bj).strftime("%Y-%m-%d")
-    frontmatter = f"""---
-title: 《算法分析与设计》期末复习全书汇总
-subtitle: 知识速记 · 核心精讲 · 平时作业原题精解 · 闭卷模拟预测卷
-author: 课程复习整理
-org: 北京大学软件与微电子学院 · 2026 秋
-date: {today}
-preset: notes
-cover: true
----
-
-"""
-    combined = frontmatter + "\n\n<!-- pagebreak -->\n\n".join([p0, p1, p2, p3]) + "\n"
-    out_md.write_text(combined, encoding="utf-8")
-    print(f"[compendium] Generated {out_md.relative_to(ROOT)} ({len(combined.splitlines())} lines)")
+    fm = (
+        f"---\n"
+        f"title: {comp.get('title', '课程复习全书汇总')}\n"
+        f"subtitle: {comp.get('subtitle', '')}\n"
+        f"author: {comp.get('author', '课程复习整理')}\n"
+        f"date: {today}\n"
+        f"preset: {comp.get('preset', 'notes')}\n"
+        f"cover: true\n"
+        f"---\n\n"
+    )
+    out_md = resolve_course_file(course_dir, comp["outputMd"])
+    out_md.write_text(fm + "\n\n<!-- pagebreak -->\n\n".join(parts_md) + "\n", encoding="utf-8")
+    print(f"[compendium] Generated {out_md.relative_to(ROOT)}")
 
 
 def rebuild_markdown_docs(config: dict, skill_dir: pathlib.Path, python_cmd: list[str]) -> None:
@@ -141,22 +127,57 @@ def rebuild_markdown_docs(config: dict, skill_dir: pathlib.Path, python_cmd: lis
         raise FileNotFoundError(f"build_doc.py not found at {build_script}")
 
     for course in config.get("courses", []):
-        comp = course.get("compendium")
-        if comp and comp.get("type") == "algorithm-4in1":
-            assemble_algorithm_compendium(ROOT / comp["dir"], ROOT / comp["outputMd"])
+        cdir: pathlib.Path = course["_dir"]
+        if course.get("preBuild"):
+            hook = resolve_course_file(cdir, course["preBuild"])
+            print(f"[preBuild] {hook.relative_to(ROOT)}")
+            subprocess.run([sys.executable, str(hook)], check=True, cwd=str(cdir))
+        elif course.get("compendium") and course["compendium"].get("parts"):
+            run_declarative_compendium(cdir, course["compendium"])
 
         for doc in course.get("docs", []):
             if not doc.get("buildFromMd"):
                 continue
-            md_path = ROOT / doc["md"]
+            md_path = resolve_course_file(cdir, doc["md"])
+            pdf_path = resolve_course_file(cdir, doc["pdf"])
             cmd = python_cmd + [str(build_script), str(md_path), "--format", "pdf"]
             if doc.get("balance"):
                 cmd.append("--balance")
             print(f"[build] {' '.join(cmd)}")
             subprocess.run(cmd, check=True, cwd=str(skill_dir))
-            pdf_path = ROOT / doc["pdf"]
             if pdf_path.exists():
                 os.chmod(pdf_path, 0o644)
+
+
+def audit_built_pdfs(config: dict, skill_dir: pathlib.Path) -> None:
+    """Print a concise PDF pagination & visual audit summary for every course PDF."""
+    scripts_dir = skill_dir / "scripts"
+    if not (scripts_dir / "pdf_audit.py").is_file():
+        return
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    try:
+        from pdf_audit import audit as audit_pdf  # type: ignore
+    except Exception:
+        return
+
+    print("\n[audit] PDF quality summary:")
+    for course in config.get("courses", []):
+        cdir: pathlib.Path = course["_dir"]
+        for doc in course.get("docs", []):
+            pdf_path = resolve_course_file(cdir, doc["pdf"])
+            if not pdf_path.is_file():
+                continue
+            rep = audit_pdf(pdf_path)
+            warns = [
+                f"p.{row['page']}:{'/'.join(row['warnings'])}"
+                for row in rep["pages"]
+                if row["warnings"]
+            ]
+            status = "OK (0 warnings)" if not warns else ", ".join(warns)
+            print(
+                f"  - {doc['id']}: {rep['total']} pages, {rep['links']} links -> {status}"
+            )
 
 
 def preprocess_md_for_web(md_text: str) -> str:
@@ -242,7 +263,6 @@ def wrap_exam_answers_collapsible(html_body: str, doc_type: str) -> str:
     before = html_body[:start]
     answers_html = html_body[start:]
 
-    # Also wrap each per-question <h2> answer inside its own collapsible <details class="exam-q-answer">
     h2_matches = list(re.finditer(r'(<h2\b[^>]*>[\s\S]*?</h2>)', answers_html))
     if h2_matches:
         parts = [answers_html[:h2_matches[0].start()]]
@@ -293,7 +313,7 @@ def compile_markdown_to_web_html(
     dist_dir: pathlib.Path,
     pandoc_bin: str,
 ) -> tuple[str, list[dict], list[dict]]:
-    """Compile Markdown to clean HTML fragment with Scheme-D callouts, deduplicated assets, TOC & search sections."""
+    """Compile Markdown to HTML fragment with Scheme-D callouts, deduplicated assets, TOC & full-text sections."""
     md_src = preprocess_md_for_web(md_path.read_text(encoding="utf-8"))
     proc = subprocess.run(
         [
@@ -310,8 +330,6 @@ def compile_markdown_to_web_html(
     )
     html_body = proc.stdout
 
-    # Copy any local figure images referenced in HTML into dist/articles/<course_id>/assets/
-    # Deduplicate across docs (e.g. core-notes / homework / mock-exam / full-handbook) by content SHA-256
     assets_dir = dist_dir / "articles" / course_id / "assets"
     md_dir = md_path.parent
 
@@ -335,11 +353,8 @@ def compile_markdown_to_web_html(
 
     html_body = re.sub(r'(<img\b[^>]*?\bsrc=")([^"]+)(")', _rewrite_img, html_body)
     html_body = re.sub(r"<img\b(?![^>]*\bloading=)", '<img loading="lazy"', html_body)
-
-    # Wrap tables for clean mobile horizontal scroll
     html_body = re.sub(r"(<table\b[\s\S]*?</table>)", r'<div class="table-wrap">\1</div>', html_body)
 
-    # Assign deterministic, insertion-stable heading IDs and build structured TOC (H1-H3)
     toc: list[dict] = []
     seen_ids: dict[str, int] = {}
 
@@ -359,7 +374,6 @@ def compile_markdown_to_web_html(
 
     html_body = re.sub(r"<h([1-3])([^>]*)>([\s\S]*?)</h\1>", _index_heading, html_body)
 
-    # Extract FULL plain text per section for complete full-text search indexing
     sections: list[dict] = []
     heading_spans = list(re.finditer(r'<h([1-3])[^>]*\bid="(s-[^"]+)"[^>]*>([\s\S]*?)</h\1>', html_body))
     for idx, hm in enumerate(heading_spans):
@@ -379,7 +393,6 @@ def compile_markdown_to_web_html(
                 "body": full_body,
             })
 
-    # Wrap reference answers for mock exam / handbook into collapsible self-test block
     html_body = wrap_exam_answers_collapsible(html_body, doc_type)
 
     out_file = dist_dir / "articles" / course_id / f"{doc_id}.html"
@@ -394,7 +407,6 @@ def copy_vendor_assets(dist_dir: pathlib.Path) -> None:
     nm = ROOT / "node_modules"
     vendor = dist_dir / "vendor"
 
-    # 1. KaTeX (CSS + JS + woff2 fonts only)
     katex_src = nm / "katex" / "dist"
     if not (katex_src / "katex.min.js").is_file():
         raise FileNotFoundError("Missing node_modules/katex; run `npm install` first.")
@@ -405,7 +417,6 @@ def copy_vendor_assets(dist_dir: pathlib.Path) -> None:
     for wf in (katex_src / "fonts").glob("*.woff2"):
         shutil.copy2(wf, katex_dst / "fonts" / wf.name)
 
-    # 2. PDF.js (ESM build + worker + cmaps + standard_fonts for bulletproof CJK PDFs)
     pdfjs_src = nm / "pdfjs-dist"
     if not (pdfjs_src / "build" / "pdf.min.mjs").is_file():
         raise FileNotFoundError("Missing node_modules/pdfjs-dist; run `npm install` first.")
@@ -482,7 +493,11 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str, skill_dir: p
     pdfs_dir = dist_dir / "pdfs"
     pdfs_dir.mkdir(parents=True, exist_ok=True)
 
-    shutil.copy2(ROOT / "web" / "index.html", dist_dir / "index.html")
+    # Copy all static frontend files from web/ (index.html, styles.css, app.js)
+    web_dir = ROOT / "web"
+    for item in web_dir.iterdir():
+        if item.is_file() and not item.name.startswith("."):
+            shutil.copy2(item, dist_dir / item.name)
     (dist_dir / ".nojekyll").write_text("", encoding="utf-8")
     copy_vendor_assets(dist_dir)
 
@@ -497,10 +512,11 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str, skill_dir: p
     search_index: list[dict] = []
 
     for course in config.get("courses", []):
+        cdir: pathlib.Path = course["_dir"]
         out_docs = []
         course_pages = 0
         for doc in course.get("docs", []):
-            src_pdf = ROOT / doc["pdf"]
+            src_pdf = resolve_course_file(cdir, doc["pdf"])
             if not src_pdf.exists():
                 raise FileNotFoundError(f"Missing PDF: {src_pdf}. Run with --rebuild-pdfs first.")
             dst_pdf = pdfs_dir / doc["slug"]
@@ -534,8 +550,9 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str, skill_dir: p
             if doc.get("pdfOutline"):
                 entry["pdfOutline"] = doc["pdfOutline"]
             if doc.get("md"):
-                md_path = ROOT / doc["md"]
-                entry["sourceUrl"] = f"{repo_url}/blob/main/{doc['md']}"
+                md_path = resolve_course_file(cdir, doc["md"])
+                rel_md = md_path.relative_to(ROOT).as_posix()
+                entry["sourceUrl"] = f"{repo_url}/blob/main/{rel_md}"
                 if md_path.is_file():
                     html_url, toc, sections = compile_markdown_to_web_html(
                         md_path, course["id"], doc["id"], entry["docType"], dist_dir, pandoc_bin
@@ -543,7 +560,6 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str, skill_dir: p
                     entry["htmlUrl"] = html_url
                     entry["toc"] = toc
                     total_articles += 1
-                    # Index full section text for global instant search (skip compendium duplicates; index handbook as 1 doc entry)
                     if entry["docType"] == "handbook":
                         search_index.append({
                             "courseId": course["id"],
@@ -587,7 +603,7 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str, skill_dir: p
             }
         )
 
-    site_cfg = dict(config.get("site", {}))
+    site_cfg = {k: v for k, v in config.get("site", {}).items() if k != "courseOrder"}
     site_cfg["repoUrl"] = repo_url
     manifest = {
         "site": site_cfg,
@@ -630,7 +646,7 @@ def main() -> None:
     parser.add_argument(
         "--python-bin",
         default="",
-        help="Optional python executable (e.g. .venv/bin/python in CI); otherwise uses `uv run --with typst python3`",
+        help="Optional python executable (e.g. .venv/bin/python in CI); otherwise uses `uv run --with typst --with pymupdf python3`",
     )
     parser.add_argument("--dist", default=str(ROOT / "dist"), help="Output directory for static site")
     parser.add_argument(
@@ -640,12 +656,13 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    config = json.loads((ROOT / "courses.json").read_text(encoding="utf-8"))
-
+    config = load_portal_config()
     skill_path = pathlib.Path(args.skill_dir)
+
     if args.rebuild_pdfs:
         py_cmd = [args.python_bin] if args.python_bin else ["uv", "run", "--with", "typst", "--with", "pymupdf", "python3"]
         rebuild_markdown_docs(config, skill_path, py_cmd)
+        audit_built_pdfs(config, skill_path)
 
     build_dist(config, pathlib.Path(args.dist), args.repo_url.rstrip("/"), skill_dir=skill_path)
 

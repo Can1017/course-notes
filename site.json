@@ -1,0 +1,10 @@
+{
+  "title": "课程笔记",
+  "subtitle": "Course Notes",
+  "description": "整理自用的课程讲义、作业解析与专题汇编，按课程归档，方便随时查阅与下载。",
+  "repoUrl": "https://github.com/Can1017/course-notes",
+  "courseOrder": [
+    "algorithm",
+    "chinese-modernization"
+  ]
+}

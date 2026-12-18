@@ -4,3 +4,7 @@ __pycache__/
 *.pyc
 .venv/
 node_modules/
+
+# Markdown-backed PDFs are built reproducibly by CI (single canonical release on GitHub Pages)
+courses/algorithm/*.pdf
+courses/algorithm/**/*.pdf

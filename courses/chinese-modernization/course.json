@@ -1,0 +1,39 @@
+{
+  "id": "chinese-modernization",
+  "name": "中国式现代化的理论与实践",
+  "category": "思政理论",
+  "theme": "crimson",
+  "icon": "book",
+  "summary": "全课程核心理论表述、文献原文要点与案例数据梳理，含关键词索引与导论、过渡、结语参考。",
+  "docs": [
+    {
+      "id": "modernization-topics",
+      "featured": true,
+      "docType": "compilation",
+      "badge": "专题汇编",
+      "title": "中国式现代化 · 核心专题论述汇编",
+      "subtitle": "覆盖党的领导、百年探索、人口规模、共同富裕、两个文明、生态文明、和平发展、人类文明新形态、中西比较、全面深化改革及科技自立自强与 AI 时代全 11 专题。",
+      "md": "中国式现代化_核心专题论述汇编.md",
+      "pdf": "中国式现代化_核心专题论述汇编.pdf",
+      "buildFromMd": false,
+      "slug": "chinese-modernization/core-topics-compilation.pdf",
+      "downloadName": "中国式现代化_核心专题论述汇编.pdf",
+      "note": "全 11 专题 · 网页精读与 PDF",
+      "pdfOutline": [
+        { "title": "专题目录与核心标准表述总览", "page": 1, "level": 1 },
+        { "title": "常用导论、过渡与结语表述参考", "page": 2, "level": 1 },
+        { "title": "专题一：党的领导与社会主义本质", "page": 3, "level": 1 },
+        { "title": "专题二：百年探索历程与历史逻辑", "page": 4, "level": 1 },
+        { "title": "专题三：人口规模巨大的现代化", "page": 5, "level": 1 },
+        { "title": "专题四：全体人民共同富裕", "page": 6, "level": 1 },
+        { "title": "专题五：两个文明协调与文化思想", "page": 7, "level": 1 },
+        { "title": "专题六：人与自然和谐共生", "page": 8, "level": 1 },
+        { "title": "专题七：和平发展与人类命运共同体", "page": 9, "level": 1 },
+        { "title": "专题八：创造人类文明新形态", "page": 10, "level": 1 },
+        { "title": "专题九：中西现代化本质区别与超越", "page": 11, "level": 1 },
+        { "title": "专题十：进一步全面深化改革路径", "page": 12, "level": 1 },
+        { "title": "专题十一：科技自立自强与 AI 时代", "page": 13, "level": 1 }
+      ]
+    }
+  ]
+}
