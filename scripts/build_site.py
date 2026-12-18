@@ -116,11 +116,22 @@ def assemble_algorithm_compendium(course_dir: pathlib.Path, out_md: pathlib.Path
     if note_m:
         p3 = note_m.group(2).replace("\n\n## 一、", f"\n\n{note_m.group(1)}\n## 一、", 1)
 
+    parts = [p0, p1, p2, p3]
+    lab1_md = course_dir / "05_实验精讲/算法分析与设计_实验一强化学习演进精讲.md"
+    if lab1_md.is_file():
+        p4 = strip_frontmatter(lab1_md.read_text(encoding="utf-8"))
+        p4 = shift_headings(p4, 1)
+        p4 = p4.replace("(figures/", "(05_实验精讲/figures/")
+        p4 = replace_numbers(p4, "表", {1: 10, 2: 11, 3: 12, 4: 13})
+        p4 = replace_numbers(p4, "图", {1: 9})
+        p4 = "# 实验一精讲　强化学习演进（GridWorld）\n\n" + p4
+        parts.append(p4)
+
     tz_bj = dt.timezone(dt.timedelta(hours=8))
     today = dt.datetime.now(tz_bj).strftime("%Y-%m-%d")
     frontmatter = f"""---
 title: 《算法分析与设计》期末复习全书汇总
-subtitle: 知识速记 · 核心精讲 · 平时作业原题精解 · 闭卷模拟预测卷
+subtitle: 知识速记 · 核心精讲 · 平时作业原题精解 · 模拟预测卷 · 实验一强化学习精讲
 author: 课程复习整理
 org: 北京大学软件与微电子学院 · 2026 秋
 date: {today}
@@ -129,7 +140,7 @@ cover: true
 ---
 
 """
-    combined = frontmatter + "\n\n<!-- pagebreak -->\n\n".join([p0, p1, p2, p3]) + "\n"
+    combined = frontmatter + "\n\n<!-- pagebreak -->\n\n".join(parts) + "\n"
     out_md.write_text(combined, encoding="utf-8")
     print(f"[compendium] Generated {out_md.relative_to(ROOT)} ({len(combined.splitlines())} lines)")
 

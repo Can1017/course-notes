@@ -12,7 +12,7 @@
       "category": "专业课",
       "theme": "indigo",
       "icon": "graph",
-      "summary": "渐近分析、分治策略、动态规划、贪心与交换论证、回溯与分枝定界（最大团 K-core / 着色、BBS Skyline）及 NP 完全性。",
+      "summary": "渐近分析、分治策略、动态规划、贪心与交换论证、回溯与分枝定界（最大团 K-core / 着色、BBS Skyline）、NP 完全性及 Lab 1 强化学习演进。",
       "compendium": {
         "type": "algorithm-4in1",
         "dir": "courses/algorithm",
@@ -25,13 +25,13 @@
           "docType": "handbook",
           "badge": "合订全本",
           "title": "算法分析与设计 · 复习全书汇总",
-          "subtitle": "按导读速记、核心六章、平时作业精解、模拟卷与解析的顺序合订，含可点击目录、8 张配图，试题与答案分页编排。",
+          "subtitle": "按导读速记、核心六章、平时作业精解、实验一强化学习精讲、模拟卷与解析的顺序合订，含可点击目录、9 张配图，试题与答案分页编排。",
           "md": "courses/algorithm/算法分析与设计_期末复习全书汇总.md",
           "pdf": "courses/algorithm/算法分析与设计_期末复习全书汇总.pdf",
           "buildFromMd": true,
           "slug": "algorithm/full-handbook.pdf",
           "downloadName": "算法分析与设计_期末复习全书汇总.pdf",
-          "note": "含目录与 8 张配图"
+          "note": "含目录与 9 张配图（含 Lab 1）"
         },
         {
           "id": "algo-core-notes",
@@ -88,6 +88,20 @@
           "slug": "algorithm/04-cheat-sheet.pdf",
           "downloadName": "算法分析与设计_考纲总览与考前速记小抄.pdf",
           "note": "公式、总表与反例"
+        },
+        {
+          "id": "algo-lab1-rl",
+          "featured": false,
+          "docType": "lab",
+          "badge": "实验精讲",
+          "title": "实验一精讲：强化学习演进（GridWorld）",
+          "subtitle": "完整梳理 Lab 1 值迭代、Q-learning / SARSA、Mini-RLHF 与 Reward Hacking、RLVR 与对齐全链条，含 7 处核心代码、4 组思考题精解与定量消融表。",
+          "md": "courses/algorithm/05_实验精讲/算法分析与设计_实验一强化学习演进精讲.md",
+          "pdf": "courses/algorithm/05_实验精讲/算法分析与设计_实验一强化学习演进精讲.pdf",
+          "buildFromMd": true,
+          "slug": "algorithm/05-lab1-rl.pdf",
+          "downloadName": "算法分析与设计_实验一强化学习演进精讲.pdf",
+          "note": "值迭代 · TD · RLHF · RLVR"
         }
       ]
     },
