@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课程复习笔记与专题资料库</title>
+  <meta name="description" content="多课程复习笔记与专题资料库：支持在线预览、一键下载与持续实时更新。" />
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-soft: #f0f4fa;
+      --ink: #172033;
+      --muted: #55627a;
+      --border: #dfe6f2;
+      --accent: #1d4ed8;
+      --accent-dark: #1e3a8a;
+      --accent-soft: #e8f0fe;
+      --ok: #0f766e;
+      --ok-soft: #e6f7f5;
+      --radius: 14px;
+      --shadow: 0 8px 28px rgba(23, 32, 51, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1321;
+        --surface: #151e31;
+        --surface-soft: #1b263d;
+        --ink: #e8eef9;
+        --muted: #9aa8c4;
+        --border: #27344f;
+        --accent: #60a5fa;
+        --accent-dark: #93c5fd;
+        --accent-soft: rgba(96, 165, 250, 0.14);
+        --ok: #2dd4bf;
+        --ok-soft: rgba(45, 212, 191, 0.12);
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.32);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    header.hero {
+      background: linear-gradient(135deg, var(--surface) 0%, var(--surface-soft) 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 28px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(22px, 3.6vw, 30px);
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+    .lead {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 13.5px;
+      color: var(--muted);
+      align-items: center;
+      justify-content: space-between;
+    }
+    .meta-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+    }
+    .meta-items strong { color: var(--ink); font-weight: 600; }
+    .meta-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tab {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab:hover { border-color: var(--accent); color: var(--accent); }
+    .tab.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .search-box {
+      position: relative;
+      flex: 0 1 260px;
+      min-width: 200px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .search-box input:focus { border-color: var(--accent); }
+
+    .course-section {
+      margin-bottom: 34px;
+    }
+    .course-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 16px;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .course-title-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .course-header h2 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: -0.01em;
+    }
+    .cat-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .course-count {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .course-summary {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 15px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border-color: var(--border);
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+    .btn-ghost:hover { color: var(--accent); border-color: var(--accent); }
+
+    .featured-card {
+      background: var(--surface);
+      border: 2px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .featured-card .badge {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+    .card h3, .featured-card h3 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      line-height: 1.35;
+    }
+    .featured-card h3 { font-size: 19px; }
+    .desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.8px;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .tag {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .card-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .file-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 28px 0 14px;
+      gap: 12px;
+    }
+    .section-title h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+    .section-title span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .changelog {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+    }
+    .cl-item + .cl-item {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--border);
+    }
+    .cl-head {
+      font-weight: 700;
+      font-size: 14.5px;
+      margin-bottom: 6px;
+      color: var(--ink);
+    }
+    .cl-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 13.8px;
+    }
+    .cl-list li { margin: 4px 0; }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    footer {
+      margin-top: 36px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--ink);
+      color: var(--surface);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 99;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    @media (max-width: 600px) {
+      .wrap { padding: 16px 14px 48px; }
+      header.hero { padding: 20px 18px; }
+      .featured-card { padding: 18px; }
+      .search-box { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <div class="eyebrow" id="site-badge">课程复习笔记与专题资料库</div>
+      <h1 id="site-title">研究生课程复习笔记站</h1>
+      <p class="lead" id="site-desc">
+        汇集各门课程的核心考点精讲、作业原题精解、模拟预测卷与专题论述汇编。支持浏览器在线预览与一键下载，链接永久固定，更新与勘误实时同步。
+      </p>
+      <div class="meta-bar">
+        <div class="meta-items" id="site-stats">
+          <span>正在加载资料清单…</span>
+        </div>
+        <div class="meta-actions">
+          <button class="btn btn-ghost" id="copy-link-btn" type="button">复制分享链接</button>
+          <a class="btn btn-ghost" id="repo-link" href="https://github.com/Can1017/course-notes" target="_blank" rel="noopener">GitHub 仓库 / 提勘误</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="tabs" id="course-tabs"></div>
+      <div class="search-box">
+        <input id="search-input" type="search" placeholder="搜索课程、专题或关键词…" aria-label="搜索课程或资料" />
+      </div>
+    </div>
+
+    <div id="courses-container"></div>
+
+    <div class="section-title">
+      <h2>更新与勘误日志</h2>
+      <span id="commit-tag"></span>
+    </div>
+    <section class="changelog" id="changelog-container"></section>
+
+    <footer>
+      Markdown 讲义基于 <a href="https://github.com/Can1017/cn-doc-typeset" target="_blank" rel="noopener">cn-doc-typeset</a> 自动排版构建 · 如发现公式、错别字或内容遗漏欢迎在 <a id="issue-link" href="https://github.com/Can1017/course-notes/issues" target="_blank" rel="noopener">GitHub Issues</a> 反馈
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">已复制本页链接，可直接发群分享</div>
+
+  <script>
+    let STATE = { manifest: null, activeCourse: "all", query: "" };
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function renderDocCard(doc, isFeatured) {
+      const pagesLabel = doc.pages ? `${doc.pages} 页` : "";
+      const meta = [pagesLabel, doc.sizeText].filter(Boolean).join(" · ");
+      const tagsHtml = (doc.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("");
+      const sourceBtn = doc.sourceUrl
+        ? `<a class="btn btn-ghost" href="${esc(doc.sourceUrl)}" target="_blank" rel="noopener">MD 源码</a>`
+        : "";
+      const cls = isFeatured ? "featured-card" : "card";
+      return `
+        <article class="${cls}">
+          <div>
+            <span class="badge">${esc(doc.badge)}</span>
+            <h3>${esc(doc.title)}</h3>
+            <p class="desc">${esc(doc.subtitle)}</p>
+            <div class="tags">${tagsHtml}</div>
+          </div>
+          <div class="card-footer">
+            <span class="file-meta">${esc(meta)}</span>
+            <div class="card-actions">
+              <a class="btn btn-primary" href="${esc(doc.pdfUrl)}" target="_blank" rel="noopener">在线预览</a>
+              <a class="btn btn-secondary" href="${esc(doc.pdfUrl)}" download="${esc(doc.downloadName)}">下载 PDF</a>
+              ${sourceBtn}
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderTabs() {
+      const courses = STATE.manifest?.courses || [];
+      const tabs = [
+        { id: "all", label: `全部课程 (${courses.length})` },
+        ...courses.map(c => ({ id: c.id, label: `${c.name} (${c.docCount})` }))
+      ];
+      document.getElementById("course-tabs").innerHTML = tabs.map(t => `
+        <button class="tab ${STATE.activeCourse === t.id ? "active" : ""}" data-course="${esc(t.id)}" type="button">${esc(t.label)}</button>
+      `).join("");
+      document.querySelectorAll(".tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          STATE.activeCourse = btn.dataset.course;
+          renderTabs();
+          renderCourses();
+        });
+      });
+    }
+
+    function matchesQuery(course, doc, q) {
+      if (!q) return true;
+      const hay = [course.name, course.category, course.summary, doc.title, doc.subtitle, doc.badge, ...(doc.tags || [])]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    }
+
+    function renderCourses() {
+      const q = STATE.query.trim().toLowerCase();
+      const courses = (STATE.manifest?.courses || []).filter(
+        c => STATE.activeCourse === "all" || c.id === STATE.activeCourse
+      );
+
+      const sections = [];
+      for (const course of courses) {
+        const docs = (course.docs || []).filter(d => matchesQuery(course, d, q));
+        if (docs.length === 0) continue;
+
+        const featured = docs.filter(d => d.featured);
+        const normals = docs.filter(d => !d.featured);
+        const featuredHtml = featured.map(d => renderDocCard(d, true)).join("");
+        const gridHtml = normals.length
+          ? `<div class="grid">${normals.map(d => renderDocCard(d, false)).join("")}</div>`
+          : "";
+
+        sections.push(`
+          <section class="course-section" id="course-${esc(course.id)}">
+            <div class="course-header">
+              <div class="course-title-wrap">
+                <h2>${esc(course.name)}</h2>
+                ${course.category ? `<span class="cat-pill">${esc(course.category)}</span>` : ""}
+              </div>
+              <span class="course-count">${docs.length} 份文档 · 共 ${course.totalPages || 0} 页</span>
+            </div>
+            <p class="course-summary">${esc(course.summary)}</p>
+            ${featuredHtml}
+            ${gridHtml}
+          </section>
+        `);
+      }
+
+      document.getElementById("courses-container").innerHTML = sections.length
+        ? sections.join("")
+        : `<div class="empty-state">未找到匹配“${esc(STATE.query)}”的课程或复习资料。</div>`;
+    }
+
+    async function init() {
+      try {
+        const res = await fetch("manifest.json?t=" + Date.now());
+        if (!res.ok) throw new Error("Failed to load manifest.json");
+        const data = await res.json();
+        STATE.manifest = data;
+
+        if (data.site) {
+          document.title = data.site.title || document.title;
+          document.getElementById("site-badge").textContent = data.site.badge || "";
+          document.getElementById("site-title").textContent = data.site.title || "";
+          document.getElementById("site-desc").textContent = data.site.description || "";
+          if (data.site.repoUrl) {
+            document.getElementById("repo-link").href = data.site.repoUrl;
+            document.getElementById("issue-link").href = data.site.repoUrl + "/issues";
+          }
+        }
+        const st = data.stats || {};
+        document.getElementById("site-stats").innerHTML = `
+          <span>收录课程：<strong>${esc(st.courseCount || 0)} 门</strong></span>
+          <span>资料文档：<strong>${esc(st.docCount || 0)} 份</strong></span>
+          <span>总页数：<strong>${esc(st.totalPages || 0)} 页</strong></span>
+          <span>最近更新：<strong>${esc(data.updatedAt || "")}</strong></span>
+        `;
+        if (data.commit) {
+          document.getElementById("commit-tag").textContent = `当前版本 ${data.commit}`;
+        }
+
+        renderTabs();
+        renderCourses();
+
+        const cl = (data.changelog || []).map(item => `
+          <div class="cl-item">
+            <div class="cl-head">${esc(item.heading)}</div>
+            <ul class="cl-list">${(item.items || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+          </div>
+        `).join("");
+        document.getElementById("changelog-container").innerHTML = cl || "<p class='desc'>暂无更新记录。</p>";
+      } catch (err) {
+        document.getElementById("courses-container").innerHTML =
+          `<div class="empty-state">资料清单加载失败，请刷新重试（${esc(err.message)}）。</div>`;
+      }
+    }
+
+    document.getElementById("search-input").addEventListener("input", e => {
+      STATE.query = e.target.value;
+      renderCourses();
+    });
+
+    document.getElementById("copy-link-btn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        const toast = document.getElementById("toast");
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2200);
+      } catch {
+        prompt("请复制当前页面链接：", window.location.href);
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>

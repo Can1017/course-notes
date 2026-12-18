@@ -1,0 +1,143 @@
+name: Build & Deploy Course Notes Portal
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rebuild_pdfs:
+        description: "Recompile Markdown-backed PDFs via latest cn-doc-typeset"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "course-notes-deploy"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Decide whether to rebuild Markdown PDFs
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.rebuild_pdfs }}" = "false" ]; then
+            echo "rebuild=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "rebuild=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install CJK fonts for Typst PDF compilation
+        if: steps.mode.outputs.rebuild == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-liberation
+
+      - name: Clone latest cn-doc-typeset skill
+        if: steps.mode.outputs.rebuild == 'true'
+        run: |
+          git clone --depth 1 https://github.com/Can1017/cn-doc-typeset.git /tmp/cn-doc-typeset
+
+      - name: Setup uv and Python toolchain
+        uses: astral-sh/setup-uv@v5
+
+      - name: Prepare Python dependencies
+        run: |
+          uv venv --python 3.12 /tmp/docvenv
+          if [ "${{ steps.mode.outputs.rebuild }}" = "true" ]; then
+            uv pip install --python /tmp/docvenv/bin/python pypandoc-binary typst pypdf
+            /tmp/docvenv/bin/python -c 'import pypandoc; print("PANDOC_BIN=" + pypandoc.get_pandoc_path())' >> "$GITHUB_ENV"
+          else
+            uv pip install --python /tmp/docvenv/bin/python pypdf
+          fi
+
+      - name: Build course PDFs and static portal dist/
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          if [ "${{ steps.mode.outputs.rebuild }}" = "true" ]; then
+            /tmp/docvenv/bin/python scripts/build_site.py \
+              --rebuild-pdfs \
+              --skill-dir /tmp/cn-doc-typeset \
+              --python-bin /tmp/docvenv/bin/python \
+              --dist dist
+          else
+            /tmp/docvenv/bin/python scripts/build_site.py --dist dist
+          fi
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Upload dist artifact for Cloudflare job
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-dist
+          path: dist
+          retention-days: 1
+
+  deploy-github-pages:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  deploy-cloudflare:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Cloudflare credentials
+        id: cfcheck
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$CF_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "CLOUDFLARE_API_TOKEN secret not set; skipping Cloudflare deploy."
+          fi
+
+      - name: Checkout repository
+        if: steps.cfcheck.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+
+      - name: Download built dist/
+        if: steps.cfcheck.outputs.enabled == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: site-dist
+          path: dist
+
+      - name: Setup Node.js 22
+        if: steps.cfcheck.outputs.enabled == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Deploy static assets to Cloudflare Workers
+        if: steps.cfcheck.outputs.enabled == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes cf deploy ./dist

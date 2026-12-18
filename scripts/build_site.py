@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+"""Multi-course review portal builder:
+1. Optional PDF rebuild via cn-doc-typeset for Markdown-backed docs (and compendium auto-assembly).
+2. Packages static PDFs + generated manifest.json + web/index.html into dist/.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def strip_frontmatter(text: str) -> str:
+    m = re.match(r"^---\n.*?\n---\n+", text, flags=re.S)
+    return text[m.end():].strip() if m else text.strip()
+
+
+def shift_headings(text: str, delta: int) -> str:
+    out = []
+    in_code = False
+    for line in text.splitlines():
+        if line.strip().startswith("```"):
+            in_code = not in_code
+        if not in_code and re.match(r"^#{1,5}\s", line):
+            line = "#" * delta + line
+        out.append(line)
+    return "\n".join(out)
+
+
+def replace_numbers(text: str, prefix: str, mapping: dict[int, int]) -> str:
+    keys = "|".join(str(k) for k in sorted(mapping.keys(), reverse=True))
+    pat = re.compile(rf"(?<!原教材)(?<!教材)({prefix}\s*)({keys})(?!\.\d|\d)")
+    return pat.sub(lambda m: f"{m.group(1)}{mapping[int(m.group(2))]}", text)
+
+
+def assemble_algorithm_compendium(course_dir: pathlib.Path, out_md: pathlib.Path) -> None:
+    """Re-generate Algorithm 4-in-1 compendium Markdown directly from its 4 modules."""
+    p0 = strip_frontmatter(
+        (course_dir / "04_考前指南与速记/算法分析与设计_考纲总览与考前速记小抄.md").read_text(encoding="utf-8")
+    )
+    p0 = shift_headings(p0, 1)
+    p0 = p0.replace("## 三、考前两页终极速记小抄", "## 三、考前终极速记小抄")
+    p0 = "# 导读篇　知识范围、答题规范与速记卡\n\n" + p0
+
+    p1 = strip_frontmatter(
+        (course_dir / "01_复习资料/算法分析与设计_核心考点精讲.md").read_text(encoding="utf-8")
+    )
+    p1 = p1.replace("(figures/", "(01_复习资料/figures/")
+    p1 = replace_numbers(p1, "表", {1: 3, 2: 4, 3: 5})
+
+    p2 = strip_frontmatter(
+        (course_dir / "02_作业精解/算法分析与设计_平时作业标准精解.md").read_text(encoding="utf-8")
+    )
+    p2 = p2.replace("(figures/", "(02_作业精解/figures/")
+    p2 = replace_numbers(p2, "表", {1: 6, 2: 7, 3: 8})
+    p2 = replace_numbers(p2, "图", {1: 7})
+    p2 = p2.replace(
+        "# 第一部分　作业一原题与标准精解（基础知识、分治策略）",
+        "# 作业一　原题与标准精解（基础知识、分治策略）",
+    )
+    p2 = p2.replace(
+        "# 第二部分　作业二原题与标准精解（动态规划、贪心策略、回溯法）",
+        "<!-- pagebreak -->\n\n# 作业二　原题与标准精解（动态规划、贪心策略、回溯法）",
+    )
+
+    p3 = strip_frontmatter(
+        (course_dir / "03_模拟预测卷/算法分析与设计_期末闭卷模拟预测卷与解析.md").read_text(encoding="utf-8")
+    )
+    p3 = p3.replace("(figures/", "(03_模拟预测卷/figures/")
+    p3 = replace_numbers(p3, "表", {1: 9})
+    p3 = replace_numbers(p3, "图", {1: 8})
+    p3 = p3.replace(
+        "# 第一部分　期末闭卷模拟预测卷（满分 100 分）",
+        "# 模拟预测卷　期末闭卷仿真试题（满分 100 分）",
+    )
+    p3 = p3.replace(
+        "# 第二部分　参考答案与评分采分点",
+        "# 模拟预测卷解析　参考答案与评分采分点",
+    )
+    note_m = re.match(r"^(> \[!NOTE\]\n> .*?\n)\n+(# 模拟预测卷.*)", p3, flags=re.S)
+    if note_m:
+        p3 = note_m.group(2).replace("\n\n## 一、", f"\n\n{note_m.group(1)}\n## 一、", 1)
+
+    tz_bj = dt.timezone(dt.timedelta(hours=8))
+    today = dt.datetime.now(tz_bj).strftime("%Y-%m-%d")
+    frontmatter = f"""---
+title: 《算法分析与设计》期末复习全书汇总
+subtitle: 知识速记 · 核心精讲 · 平时作业原题精解 · 闭卷模拟预测卷
+author: 课程复习整理
+org: 北京大学软件与微电子学院 · 2026 秋
+date: {today}
+preset: notes
+cover: true
+---
+
+"""
+    combined = frontmatter + "\n\n<!-- pagebreak -->\n\n".join([p0, p1, p2, p3]) + "\n"
+    out_md.write_text(combined, encoding="utf-8")
+    print(f"[compendium] Generated {out_md.relative_to(ROOT)} ({len(combined.splitlines())} lines)")
+
+
+def rebuild_markdown_docs(config: dict, skill_dir: pathlib.Path, python_cmd: list[str]) -> None:
+    build_script = skill_dir / "scripts" / "build_doc.py"
+    if not build_script.exists():
+        raise FileNotFoundError(f"build_doc.py not found at {build_script}")
+
+    for course in config.get("courses", []):
+        comp = course.get("compendium")
+        if comp and comp.get("type") == "algorithm-4in1":
+            assemble_algorithm_compendium(ROOT / comp["dir"], ROOT / comp["outputMd"])
+
+        for doc in course.get("docs", []):
+            if not doc.get("buildFromMd"):
+                continue
+            md_path = ROOT / doc["md"]
+            cmd = python_cmd + [str(build_script), str(md_path), "--format", "pdf"]
+            print(f"[build] {' '.join(cmd)}")
+            subprocess.run(cmd, check=True, cwd=str(skill_dir))
+            pdf_path = ROOT / doc["pdf"]
+            if pdf_path.exists():
+                os.chmod(pdf_path, 0o644)
+
+
+def pdf_page_count(pdf_path: pathlib.Path) -> int | None:
+    try:
+        from pypdf import PdfReader  # type: ignore
+
+        return len(PdfReader(str(pdf_path)).pages)
+    except Exception:
+        pass
+    try:
+        raw = pdf_path.read_bytes()
+        return len(re.findall(rb"/Type\s*/Page\b", raw))
+    except Exception:
+        return None
+
+
+def human_size(num_bytes: int) -> str:
+    if num_bytes >= 1024 * 1024:
+        return f"{num_bytes / (1024 * 1024):.2f} MB"
+    return f"{num_bytes / 1024:.0f} KB"
+
+
+def parse_changelog(changelog_path: pathlib.Path) -> list[dict]:
+    if not changelog_path.exists():
+        return []
+    entries = []
+    cur = None
+    for line in changelog_path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            if cur:
+                entries.append(cur)
+            cur = {"heading": line[3:].strip(), "items": []}
+        elif cur is not None and line.lstrip().startswith("- "):
+            item = re.sub(r"\*\*(.*?)\*\*", r"\1", line.lstrip()[2:].strip())
+            item = item.replace("`", "")
+            cur["items"].append(item)
+    if cur:
+        entries.append(cur)
+    return entries
+
+
+def git_short_sha() -> str:
+    try:
+        out = subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"], cwd=str(ROOT), stderr=subprocess.DEVNULL
+        )
+        return out.decode().strip()
+    except Exception:
+        return "local"
+
+
+def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
+    if dist_dir.exists():
+        shutil.rmtree(dist_dir)
+    pdfs_dir = dist_dir / "pdfs"
+    pdfs_dir.mkdir(parents=True, exist_ok=True)
+
+    shutil.copy2(ROOT / "web" / "index.html", dist_dir / "index.html")
+    (dist_dir / ".nojekyll").write_text("", encoding="utf-8")
+
+    tz_bj = dt.timezone(dt.timedelta(hours=8))
+    now_str = dt.datetime.now(tz_bj).strftime("%Y-%m-%d %H:%M (UTC+8)")
+
+    total_docs = 0
+    total_pages = 0
+    out_courses = []
+
+    for course in config.get("courses", []):
+        out_docs = []
+        course_pages = 0
+        for doc in course.get("docs", []):
+            src_pdf = ROOT / doc["pdf"]
+            if not src_pdf.exists():
+                raise FileNotFoundError(f"Missing PDF: {src_pdf}. Run with --rebuild-pdfs first.")
+            dst_pdf = pdfs_dir / doc["slug"]
+            dst_pdf.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src_pdf, dst_pdf)
+            os.chmod(dst_pdf, 0o644)
+
+            size_bytes = src_pdf.stat().st_size
+            pages = pdf_page_count(src_pdf) or 0
+            total_docs += 1
+            total_pages += pages
+            course_pages += pages
+
+            entry = {
+                "id": doc["id"],
+                "featured": bool(doc.get("featured")),
+                "badge": doc.get("badge", ""),
+                "title": doc["title"],
+                "subtitle": doc.get("subtitle", ""),
+                "pdfUrl": f"pdfs/{doc['slug']}",
+                "downloadName": doc["downloadName"],
+                "sizeBytes": size_bytes,
+                "sizeText": human_size(size_bytes),
+                "pages": pages,
+                "tags": doc.get("tags", []),
+            }
+            if doc.get("md"):
+                entry["sourceUrl"] = f"{repo_url}/blob/main/{doc['md']}"
+            out_docs.append(entry)
+
+        out_courses.append(
+            {
+                "id": course["id"],
+                "name": course["name"],
+                "category": course.get("category", ""),
+                "summary": course.get("summary", ""),
+                "docCount": len(out_docs),
+                "totalPages": course_pages,
+                "docs": out_docs,
+            }
+        )
+
+    site_cfg = dict(config.get("site", {}))
+    site_cfg["repoUrl"] = repo_url
+    manifest = {
+        "site": site_cfg,
+        "stats": {
+            "courseCount": len(out_courses),
+            "docCount": total_docs,
+            "totalPages": total_pages,
+        },
+        "updatedAt": now_str,
+        "commit": git_short_sha(),
+        "courses": out_courses,
+        "changelog": parse_changelog(ROOT / "CHANGELOG.md"),
+    }
+    (dist_dir / "manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    print(
+        f"[dist] Built static portal in {dist_dir} "
+        f"({len(out_courses)} courses, {total_docs} PDFs, {total_pages} pages)"
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build multi-course PDFs and static portal dist/")
+    parser.add_argument("--rebuild-pdfs", action="store_true", help="Recompile Markdown-backed PDFs via cn-doc-typeset")
+    parser.add_argument(
+        "--skill-dir",
+        default=os.environ.get("CN_DOC_TYPESET_DIR", "/Users/lc/.gemini/config/skills/cn-doc-typeset"),
+        help="Path to cn-doc-typeset repository",
+    )
+    parser.add_argument(
+        "--python-bin",
+        default="",
+        help="Optional python executable (e.g. .venv/bin/python in CI); otherwise uses `uv run --with typst python3`",
+    )
+    parser.add_argument("--dist", default=str(ROOT / "dist"), help="Output directory for static site")
+    parser.add_argument(
+        "--repo-url",
+        default=os.environ.get("REPO_URL", "https://github.com/Can1017/course-notes"),
+        help="GitHub repository URL for source links",
+    )
+    args = parser.parse_args()
+
+    config = json.loads((ROOT / "courses.json").read_text(encoding="utf-8"))
+
+    if args.rebuild_pdfs:
+        py_cmd = [args.python_bin] if args.python_bin else ["uv", "run", "--with", "typst", "python3"]
+        rebuild_markdown_docs(config, pathlib.Path(args.skill_dir), py_cmd)
+
+    build_dist(config, pathlib.Path(args.dist), args.repo_url.rstrip("/"))
+
+
+if __name__ == "__main__":
+    main()
