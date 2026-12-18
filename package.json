@@ -1,5 +1,9 @@
 {
   "name": "course-notes",
   "private": true,
-  "description": "Unified multi-course review notes static portal"
+  "description": "Unified multi-course review notes static portal",
+  "dependencies": {
+    "katex": "^0.16.11",
+    "pdfjs-dist": "^4.10.38"
+  }
 }

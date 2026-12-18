@@ -1,20 +1,48 @@
 #!/usr/bin/env python3
 """Multi-course review portal builder:
 1. Optional PDF rebuild via cn-doc-typeset for Markdown-backed docs (and compendium auto-assembly).
-2. Packages static PDFs + generated manifest.json + web/index.html into dist/.
+2. Compiles Markdown-backed docs into clean Web-Reading HTML fragments + structured TOC via Pandoc.
+3. Bundles self-hosted PDF.js and KaTeX assets into dist/vendor/ (zero third-party CDN reliance).
+4. Packages static PDFs + web articles + manifest.json + web/index.html into dist/.
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import html as html_lib
 import json
 import os
 import pathlib
 import re
 import shutil
 import subprocess
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+CALLOUT_LABELS = {
+    "NOTE": ("note", "注"),
+    "TIP": ("tip", "提示"),
+    "IMPORTANT": ("important", "重要"),
+    "WARNING": ("warning", "注意"),
+    "CAUTION": ("caution", "警示"),
+}
+
+
+def find_pandoc() -> str:
+    env_bin = os.environ.get("PANDOC_BIN", "").strip()
+    if env_bin and pathlib.Path(env_bin).is_file():
+        return env_bin
+    which = shutil.which("pandoc")
+    if which:
+        return which
+    try:
+        import pypandoc  # type: ignore
+
+        return pypandoc.get_pandoc_path()
+    except Exception:
+        pass
+    raise FileNotFoundError("pandoc not found; install pandoc or pypandoc-binary")
 
 
 def strip_frontmatter(text: str) -> str:
@@ -128,6 +156,154 @@ def rebuild_markdown_docs(config: dict, skill_dir: pathlib.Path, python_cmd: lis
                 os.chmod(pdf_path, 0o644)
 
 
+def preprocess_md_for_web(md_text: str) -> str:
+    """Convert GitHub alerts into Pandoc fenced divs and pagebreaks into subtle web dividers."""
+    body = strip_frontmatter(md_text)
+    lines = body.splitlines(keepends=True)
+    out: list[str] = []
+    i = 0
+    in_fence = False
+    while i < len(lines):
+        stripped = lines[i].strip()
+        if re.match(r"^(`{3,}|~{3,})", stripped):
+            in_fence = not in_fence
+            out.append(lines[i])
+            i += 1
+            continue
+        if not in_fence and re.match(r"^(?:<!--\s*pagebreak\s*-->|\\newpage|\\pagebreak)\s*$", stripped, re.I):
+            out.append('\n<div class="doc-pagebreak" aria-hidden="true"></div>\n\n')
+            i += 1
+            continue
+        m = (not in_fence) and re.match(r"^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$", stripped)
+        if m:
+            kind = m.group(1)
+            cls, label = CALLOUT_LABELS[kind]
+            block_lines: list[str] = []
+            i += 1
+            while i < len(lines) and lines[i].lstrip().startswith(">"):
+                block_lines.append(re.sub(r"^\s*>\s?", "", lines[i]))
+                i += 1
+            inner = "".join(block_lines).strip()
+            out.append(
+                f'\n::: {{.callout .callout-{cls}}}\n'
+                f'<span class="callout-label">◆ {label}</span> {inner}\n'
+                f':::\n\n'
+            )
+        else:
+            out.append(lines[i])
+            i += 1
+    return "".join(out)
+
+
+def compile_markdown_to_web_html(
+    md_path: pathlib.Path,
+    course_id: str,
+    doc_id: str,
+    dist_dir: pathlib.Path,
+    pandoc_bin: str,
+) -> tuple[str, list[dict]]:
+    """Compile Markdown to clean HTML fragment with Scheme-D callouts, local assets, and TOC."""
+    md_src = preprocess_md_for_web(md_path.read_text(encoding="utf-8"))
+    proc = subprocess.run(
+        [
+            pandoc_bin,
+            "--from=markdown+tex_math_dollars+pipe_tables+fenced_divs+task_lists+raw_html",
+            "--to=html5",
+            "--katex",
+            "--no-highlight",
+        ],
+        input=md_src,
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    html_body = proc.stdout
+
+    # Copy any local figure images referenced in HTML into dist/articles/<course_id>/assets/
+    assets_dir = dist_dir / "articles" / course_id / "assets"
+    md_dir = md_path.parent
+
+    def _rewrite_img(match: re.Match) -> str:
+        prefix, raw_src, suffix = match.group(1), match.group(2), match.group(3)
+        if raw_src.startswith(("http://", "https://", "data:", "/")):
+            return match.group(0)
+        decoded = urllib.parse.unquote(raw_src)
+        src_file = (md_dir / decoded).resolve()
+        if not src_file.is_file():
+            return match.group(0)
+        assets_dir.mkdir(parents=True, exist_ok=True)
+        # Keep unique filename avoiding collisions across subdirs
+        rel_key = f"{doc_id}_{src_file.name}"
+        dst_file = assets_dir / rel_key
+        if not dst_file.exists():
+            shutil.copy2(src_file, dst_file)
+            os.chmod(dst_file, 0o644)
+        url_rel = f"articles/{course_id}/assets/{urllib.parse.quote(rel_key)}"
+        return f'{prefix}{url_rel}{suffix}'
+
+    html_body = re.sub(r'(<img\b[^>]*?\bsrc=")([^"]+)(")', _rewrite_img, html_body)
+    html_body = re.sub(r"<img\b(?![^>]*\bloading=)", '<img loading="lazy"', html_body)
+
+    # Wrap tables for clean mobile horizontal scroll
+    html_body = re.sub(r"(<table\b[\s\S]*?</table>)", r'<div class="table-wrap">\1</div>', html_body)
+
+    # Assign deterministic heading IDs and build structured TOC (H1-H3)
+    toc: list[dict] = []
+    sec_idx = 0
+
+    def _index_heading(m: re.Match) -> str:
+        nonlocal sec_idx
+        level = int(m.group(1))
+        attrs = m.group(2) or ""
+        inner_html = m.group(3)
+        plain = re.sub(r"<[^>]+>", "", inner_html)
+        plain = html_lib.unescape(re.sub(r"\s+", " ", plain)).strip()
+        sec_idx += 1
+        hid = f"sec-{sec_idx}"
+        if plain:
+            toc.append({"id": hid, "level": level, "text": plain})
+        clean_attrs = re.sub(r'\s+id="[^"]*"', "", attrs)
+        return f'<h{level}{clean_attrs} id="{hid}">{inner_html}</h{level}>'
+
+    html_body = re.sub(r"<h([1-3])([^>]*)>([\s\S]*?)</h\1>", _index_heading, html_body)
+
+    out_file = dist_dir / "articles" / course_id / f"{doc_id}.html"
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    out_file.write_text(html_body, encoding="utf-8")
+    os.chmod(out_file, 0o644)
+    return f"articles/{course_id}/{doc_id}.html", toc
+
+
+def copy_vendor_assets(dist_dir: pathlib.Path) -> None:
+    """Bundle minimal self-hosted PDF.js & KaTeX files into dist/vendor/."""
+    nm = ROOT / "node_modules"
+    vendor = dist_dir / "vendor"
+
+    # 1. KaTeX (CSS + JS + woff2 fonts only)
+    katex_src = nm / "katex" / "dist"
+    if not (katex_src / "katex.min.js").is_file():
+        raise FileNotFoundError("Missing node_modules/katex; run `npm install` first.")
+    katex_dst = vendor / "katex"
+    (katex_dst / "fonts").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(katex_src / "katex.min.css", katex_dst / "katex.min.css")
+    shutil.copy2(katex_src / "katex.min.js", katex_dst / "katex.min.js")
+    for wf in (katex_src / "fonts").glob("*.woff2"):
+        shutil.copy2(wf, katex_dst / "fonts" / wf.name)
+
+    # 2. PDF.js (ESM build + worker + cmaps + standard_fonts for bulletproof CJK PDFs)
+    pdfjs_src = nm / "pdfjs-dist"
+    if not (pdfjs_src / "build" / "pdf.min.mjs").is_file():
+        raise FileNotFoundError("Missing node_modules/pdfjs-dist; run `npm install` first.")
+    pdfjs_dst = vendor / "pdfjs"
+    pdfjs_dst.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(pdfjs_src / "build" / "pdf.min.mjs", pdfjs_dst / "pdf.min.mjs")
+    shutil.copy2(pdfjs_src / "build" / "pdf.worker.min.mjs", pdfjs_dst / "pdf.worker.min.mjs")
+    if (pdfjs_src / "cmaps").is_dir():
+        shutil.copytree(pdfjs_src / "cmaps", pdfjs_dst / "cmaps", dirs_exist_ok=True)
+    if (pdfjs_src / "standard_fonts").is_dir():
+        shutil.copytree(pdfjs_src / "standard_fonts", pdfjs_dst / "standard_fonts", dirs_exist_ok=True)
+
+
 def pdf_page_count(pdf_path: pathlib.Path) -> int | None:
     try:
         from pypdf import PdfReader  # type: ignore
@@ -185,12 +361,15 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
 
     shutil.copy2(ROOT / "web" / "index.html", dist_dir / "index.html")
     (dist_dir / ".nojekyll").write_text("", encoding="utf-8")
+    copy_vendor_assets(dist_dir)
 
+    pandoc_bin = find_pandoc()
     tz_bj = dt.timezone(dt.timedelta(hours=8))
     now_str = dt.datetime.now(tz_bj).strftime("%Y-%m-%d %H:%M (UTC+8)")
 
     total_docs = 0
     total_pages = 0
+    total_articles = 0
     out_courses = []
 
     for course in config.get("courses", []):
@@ -227,7 +406,15 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
                 "tags": doc.get("tags", []),
             }
             if doc.get("md"):
+                md_path = ROOT / doc["md"]
                 entry["sourceUrl"] = f"{repo_url}/blob/main/{doc['md']}"
+                if md_path.is_file():
+                    html_url, toc = compile_markdown_to_web_html(
+                        md_path, course["id"], doc["id"], dist_dir, pandoc_bin
+                    )
+                    entry["htmlUrl"] = html_url
+                    entry["toc"] = toc
+                    total_articles += 1
             out_docs.append(entry)
 
         out_courses.append(
@@ -263,7 +450,7 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
     )
     print(
         f"[dist] Built static portal in {dist_dir} "
-        f"({len(out_courses)} courses, {total_docs} PDFs, {total_pages} pages)"
+        f"({len(out_courses)} courses, {total_docs} PDFs, {total_articles} web articles, {total_pages} pages)"
     )
 
 

@@ -54,6 +54,15 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/Can1017/cn-doc-typeset.git /tmp/cn-doc-typeset
 
+      - name: Setup Node.js and install vendor reader assets (PDF.js & KaTeX)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install npm dependencies
+        run: npm ci --no-audit --no-fund
+
       - name: Setup uv and Python toolchain
         uses: astral-sh/setup-uv@v5
 
@@ -62,10 +71,10 @@ jobs:
           uv venv --python 3.12 /tmp/docvenv
           if [ "${{ steps.mode.outputs.rebuild }}" = "true" ]; then
             uv pip install --python /tmp/docvenv/bin/python pypandoc-binary typst pypdf
-            /tmp/docvenv/bin/python -c 'import pypandoc; print("PANDOC_BIN=" + pypandoc.get_pandoc_path())' >> "$GITHUB_ENV"
           else
-            uv pip install --python /tmp/docvenv/bin/python pypdf
+            uv pip install --python /tmp/docvenv/bin/python pypandoc-binary pypdf
           fi
+          /tmp/docvenv/bin/python -c 'import pypandoc; print("PANDOC_BIN=" + pypandoc.get_pandoc_path())' >> "$GITHUB_ENV"
 
       - name: Build course PDFs and static portal dist/
         env:
