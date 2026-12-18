@@ -75,7 +75,7 @@ def assemble_algorithm_compendium(course_dir: pathlib.Path, out_md: pathlib.Path
         (course_dir / "04_考前指南与速记/算法分析与设计_考纲总览与考前速记小抄.md").read_text(encoding="utf-8")
     )
     p0 = shift_headings(p0, 1)
-    p0 = p0.replace("## 三、考前两页终极速记小抄", "## 三、考前终极速记小抄")
+    p0 = p0.replace("## 三、考前两页终极速记小抄", "## 三、考前核心速记小抄")
     p0 = "# 导读篇　知识范围、答题规范与速记卡\n\n" + p0
 
     p1 = strip_frontmatter(
@@ -198,9 +198,8 @@ def preprocess_md_for_web(md_text: str) -> str:
     return "".join(out)
 
 
-def _html_to_plain_excerpt(fragment: str, max_len: int = 180) -> str:
-    """Strip HTML tags & noisy LaTeX commands to produce a clean search snippet."""
-    # Remove code blocks / tables heavy noise gently, keep text readable
+def _html_to_plain_text(fragment: str, max_len: int = 0) -> str:
+    """Strip HTML tags & noisy LaTeX commands to produce clean searchable plain text."""
     text = re.sub(r"<span class=\"callout-label\">.*?</span>", "", fragment, flags=re.S)
     text = re.sub(r"<[^>]+>", " ", text)
     text = html_lib.unescape(text)
@@ -214,13 +213,22 @@ def _html_to_plain_excerpt(fragment: str, max_len: int = 180) -> str:
     text = re.sub(r"\\[a-zA-Z]+", " ", text)
     text = re.sub(r"[{}$]", "", text)
     text = re.sub(r"\s+", " ", text).strip()
-    if len(text) > max_len:
+    if max_len > 0 and len(text) > max_len:
         return text[:max_len].rstrip() + "…"
     return text
 
 
+def _stable_heading_id(plain_title: str, seen: dict[str, int]) -> str:
+    """Generate a deterministic, insertion-stable HTML anchor ID from heading text."""
+    norm = re.sub(r"\s+", " ", plain_title).strip().lower()
+    base = "s-" + hashlib.sha1(norm.encode("utf-8")).hexdigest()[:8]
+    cnt = seen.get(base, 0) + 1
+    seen[base] = cnt
+    return base if cnt == 1 else f"{base}-{cnt}"
+
+
 def wrap_exam_answers_collapsible(html_body: str, doc_type: str) -> str:
-    """Wrap the reference-answer section of exam/handbook HTML in a collapsed <details> for self-testing."""
+    """Wrap the reference-answer section (and each per-question H2 answer) in collapsed <details>."""
     if doc_type not in ("exam", "handbook"):
         return html_body
     pat = re.compile(
@@ -233,6 +241,33 @@ def wrap_exam_answers_collapsible(html_body: str, doc_type: str) -> str:
     start = m.start()
     before = html_body[:start]
     answers_html = html_body[start:]
+
+    # Also wrap each per-question <h2> answer inside its own collapsible <details class="exam-q-answer">
+    h2_matches = list(re.finditer(r'(<h2\b[^>]*>[\s\S]*?</h2>)', answers_html))
+    if h2_matches:
+        parts = [answers_html[:h2_matches[0].start()]]
+        parts.append(
+            '<div class="exam-q-toolbar">'
+            '<span class="exam-q-tip">可逐题点击展开核对答案，避免提前剧透后续题目</span>'
+            '<button type="button" class="exam-q-toggle-all" data-action="expand-all">展开全部解析</button>'
+            '</div>'
+        )
+        for idx, hm in enumerate(h2_matches):
+            seg_start = hm.start()
+            seg_end = h2_matches[idx + 1].start() if idx + 1 < len(h2_matches) else len(answers_html)
+            seg_html = answers_html[seg_start:seg_end]
+            h2_plain = _html_to_plain_text(hm.group(1), max_len=80)
+            parts.append(
+                '<details class="exam-q-answer">\n'
+                f'  <summary class="exam-q-summary"><span class="exam-q-title">{html_lib.escape(h2_plain)}</span>'
+                '<span class="exam-q-hint"><span class="ea-closed">展开本题解析</span><span class="ea-open">收起</span></span></summary>\n'
+                f'  <div class="exam-q-body">{seg_html}</div>\n'
+                '</details>\n'
+            )
+        answers_inner = "".join(parts)
+    else:
+        answers_inner = answers_html
+
     wrapped = (
         '<details class="exam-answers" id="exam-answers">\n'
         '  <summary class="exam-answers-summary">\n'
@@ -243,7 +278,7 @@ def wrap_exam_answers_collapsible(html_body: str, doc_type: str) -> str:
         '</span>\n'
         '  </summary>\n'
         '  <div class="exam-answers-body">\n'
-        f'{answers_html}\n'
+        f'{answers_inner}\n'
         '  </div>\n'
         '</details>'
     )
@@ -304,12 +339,11 @@ def compile_markdown_to_web_html(
     # Wrap tables for clean mobile horizontal scroll
     html_body = re.sub(r"(<table\b[\s\S]*?</table>)", r'<div class="table-wrap">\1</div>', html_body)
 
-    # Assign deterministic heading IDs and build structured TOC (H1-H3)
+    # Assign deterministic, insertion-stable heading IDs and build structured TOC (H1-H3)
     toc: list[dict] = []
-    sec_idx = 0
+    seen_ids: dict[str, int] = {}
 
     def _index_heading(m: re.Match) -> str:
-        nonlocal sec_idx
         level = int(m.group(1))
         attrs = m.group(2) or ""
         inner_html = m.group(3)
@@ -317,8 +351,7 @@ def compile_markdown_to_web_html(
         plain = html_lib.unescape(re.sub(r"\s+", " ", plain)).strip()
         for tex, rep in ((r"\log", "log"), (r"\times", "×"), (r"\le", "≤"), (r"\ge", "≥"), (r"\to", "→")):
             plain = plain.replace(tex, rep)
-        sec_idx += 1
-        hid = f"sec-{sec_idx}"
+        hid = _stable_heading_id(plain or f"h{level}", seen_ids)
         if plain:
             toc.append({"id": hid, "level": level, "text": plain})
         clean_attrs = re.sub(r'\s+id="[^"]*"', "", attrs)
@@ -326,9 +359,9 @@ def compile_markdown_to_web_html(
 
     html_body = re.sub(r"<h([1-3])([^>]*)>([\s\S]*?)</h\1>", _index_heading, html_body)
 
-    # Extract section snippets for chapter-level search index before wrapping <details>
+    # Extract FULL plain text per section for complete full-text search indexing
     sections: list[dict] = []
-    heading_spans = list(re.finditer(r'<h([1-3])[^>]*\bid="(sec-\d+)"[^>]*>([\s\S]*?)</h\1>', html_body))
+    heading_spans = list(re.finditer(r'<h([1-3])[^>]*\bid="(s-[^"]+)"[^>]*>([\s\S]*?)</h\1>', html_body))
     for idx, hm in enumerate(heading_spans):
         lvl = int(hm.group(1))
         hid = hm.group(2)
@@ -337,9 +370,14 @@ def compile_markdown_to_web_html(
             title_plain = title_plain.replace(tex, rep)
         body_start = hm.end()
         body_end = heading_spans[idx + 1].start() if idx + 1 < len(heading_spans) else len(html_body)
-        snippet = _html_to_plain_excerpt(html_body[body_start:body_end], max_len=200)
+        full_body = _html_to_plain_text(html_body[body_start:body_end], max_len=0)
         if title_plain:
-            sections.append({"id": hid, "level": lvl, "title": title_plain, "snippet": snippet})
+            sections.append({
+                "id": hid,
+                "level": lvl,
+                "title": title_plain,
+                "body": full_body,
+            })
 
     # Wrap reference answers for mock exam / handbook into collapsible self-test block
     html_body = wrap_exam_answers_collapsible(html_body, doc_type)
@@ -420,17 +458,25 @@ def parse_changelog(changelog_path: pathlib.Path) -> list[dict]:
     return entries
 
 
-def git_short_sha() -> str:
+def git_short_sha(repo_dir: pathlib.Path = ROOT) -> str:
     try:
         out = subprocess.check_output(
-            ["git", "rev-parse", "--short", "HEAD"], cwd=str(ROOT), stderr=subprocess.DEVNULL
+            ["git", "rev-parse", "--short", "HEAD"], cwd=str(repo_dir), stderr=subprocess.DEVNULL
         )
         return out.decode().strip()
     except Exception:
         return "local"
 
 
-def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
+def tool_version(cmd: list[str]) -> str:
+    try:
+        out = subprocess.check_output(cmd, stderr=subprocess.DEVNULL, text=True).splitlines()
+        return out[0].strip() if out else ""
+    except Exception:
+        return ""
+
+
+def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str, skill_dir: pathlib.Path | None = None) -> None:
     if dist_dir.exists():
         shutil.rmtree(dist_dir)
     pdfs_dir = dist_dir / "pdfs"
@@ -463,6 +509,7 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
             os.chmod(dst_pdf, 0o644)
 
             size_bytes = src_pdf.stat().st_size
+            pdf_sha = hashlib.sha256(src_pdf.read_bytes()).hexdigest()[:12]
             pages = pdf_page_count(src_pdf) or 0
             total_docs += 1
             total_pages += pages
@@ -479,6 +526,7 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
                 "downloadName": doc["downloadName"],
                 "sizeBytes": size_bytes,
                 "sizeText": human_size(size_bytes),
+                "pdfSha256": pdf_sha,
                 "pages": pages,
                 "note": doc.get("note", ""),
                 "tags": doc.get("tags", []),
@@ -495,7 +543,7 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
                     entry["htmlUrl"] = html_url
                     entry["toc"] = toc
                     total_articles += 1
-                    # Index chapters for global instant search (skip compendium duplicates; index handbook as 1 doc entry)
+                    # Index full section text for global instant search (skip compendium duplicates; index handbook as 1 doc entry)
                     if entry["docType"] == "handbook":
                         search_index.append({
                             "courseId": course["id"],
@@ -507,7 +555,7 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
                             "sectionId": "",
                             "level": 0,
                             "title": doc["title"],
-                            "snippet": doc.get("subtitle", ""),
+                            "body": doc.get("subtitle", ""),
                         })
                     else:
                         for sec in sections:
@@ -521,7 +569,7 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
                                 "sectionId": sec["id"],
                                 "level": sec["level"],
                                 "title": sec["title"],
-                                "snippet": sec["snippet"],
+                                "body": sec["body"],
                             })
             out_docs.append(entry)
 
@@ -549,7 +597,12 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
             "totalPages": total_pages,
         },
         "updatedAt": now_str,
-        "commit": git_short_sha(),
+        "commit": git_short_sha(ROOT),
+        "buildMeta": {
+            "courseCommit": git_short_sha(ROOT),
+            "skillCommit": git_short_sha(skill_dir) if (skill_dir and skill_dir.is_dir()) else "",
+            "pandoc": tool_version([pandoc_bin, "--version"]),
+        },
         "courses": out_courses,
         "changelog": parse_changelog(ROOT / "CHANGELOG.md"),
     }
@@ -589,11 +642,12 @@ def main() -> None:
 
     config = json.loads((ROOT / "courses.json").read_text(encoding="utf-8"))
 
+    skill_path = pathlib.Path(args.skill_dir)
     if args.rebuild_pdfs:
         py_cmd = [args.python_bin] if args.python_bin else ["uv", "run", "--with", "typst", "--with", "pymupdf", "python3"]
-        rebuild_markdown_docs(config, pathlib.Path(args.skill_dir), py_cmd)
+        rebuild_markdown_docs(config, skill_path, py_cmd)
 
-    build_dist(config, pathlib.Path(args.dist), args.repo_url.rstrip("/"))
+    build_dist(config, pathlib.Path(args.dist), args.repo_url.rstrip("/"), skill_dir=skill_path)
 
 
 if __name__ == "__main__":

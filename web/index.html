@@ -1318,11 +1318,86 @@
     .prose details.exam-answers:not([open]) .ea-open { display: none; }
     .prose details.exam-answers[open] .ea-closed { display: none; }
     .prose .exam-answers-body {
-      padding: 20px 22px 8px;
+      padding: 18px 20px 14px;
       border-top: 1px solid var(--rule);
     }
     .prose .exam-answers-body > h1:first-child {
       margin-top: 0;
+      margin-bottom: 0.6em;
+    }
+    .prose .exam-q-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 0 14px;
+      padding: 8px 12px;
+      border-radius: 5px;
+      background: var(--pill-bg);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .prose .exam-q-toggle-all {
+      border: 1px solid var(--rule-strong);
+      background: var(--bg);
+      color: var(--r-ink, var(--ink));
+      border-radius: 999px;
+      padding: 3px 11px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .prose .exam-q-toggle-all:hover { border-color: var(--r-ink, var(--ink)); }
+    .prose details.exam-q-answer {
+      margin: 10px 0;
+      border-radius: 6px;
+      border: 1px solid var(--rule);
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .prose summary.exam-q-summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      font-size: 0.95em;
+      font-weight: 650;
+      color: var(--ink);
+      user-select: none;
+      transition: background 0.14s ease;
+    }
+    .prose summary.exam-q-summary::-webkit-details-marker { display: none; }
+    .prose summary.exam-q-summary:hover { background: var(--r-wash, var(--pill-bg)); }
+    .prose .exam-q-title::before {
+      content: "▸ ";
+      color: var(--r-ink, var(--ink));
+      display: inline-block;
+      margin-right: 4px;
+      transition: transform 0.16s ease;
+    }
+    .prose details.exam-q-answer[open] > summary .exam-q-title::before {
+      transform: rotate(90deg);
+    }
+    .prose details.exam-q-answer:not([open]) > summary .ea-open { display: none; }
+    .prose details.exam-q-answer[open] > summary .ea-closed { display: none; }
+    .prose .exam-q-hint {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .prose .exam-q-body {
+      padding: 12px 16px 6px;
+      border-top: 1px solid var(--rule);
+    }
+    .prose .exam-q-body > h2:first-child {
+      margin-top: 0;
+      font-size: 1.12em;
     }
 
     .article-pager {
@@ -1785,6 +1860,7 @@
         <button class="rb-tool hide-xs" id="font-dec" type="button" title="缩小字号">A−</button>
         <button class="rb-tool hide-xs" id="font-inc" type="button" title="放大字号">A+</button>
         <span class="rb-sep hide-xs" id="web-sep"></span>
+        <button class="rb-tool hide-xs" id="rb-share" type="button" title="复制当前章节或页码直达链接">分享定位</button>
         <button class="rb-tool" id="reader-theme-toggle" type="button" title="切换浅色 / 深色模式"></button>
         <a class="rb-tool primary" id="rb-download" href="#" download>下载<span class="hide-xs"> PDF</span></a>
         <a class="rb-tool hide-md" id="rb-open-raw" href="#" target="_blank" rel="noopener">新窗</a>
@@ -1898,6 +1974,11 @@
     let curDoc = null;
     let curMode = "web"; // "web" | "pdf"
     let pendingSectionId = "";
+    let pendingPdfPage = 0;
+    let activeSectionId = "";
+    let webLoadToken = 0;
+    let pdfLoadToken = 0;
+    let webAbortCtrl = null;
     let proseSize = parseInt(localStorage.getItem("notes-prose-size") || "16", 10);
     let tocWidth = parseInt(localStorage.getItem("notes-toc-width") || "256", 10);
     let articleCache = new Map();
@@ -1916,6 +1997,7 @@
     let pdfNightPaper = true;
     let pdfRenderToken = 0;
     let streamObserver = null;
+    let streamScrollCleanup = null;
     let pdfResizeTimer = null;
 
     function esc(s) {
@@ -1981,11 +2063,11 @@
       const hay = [course.name, course.category, course.summary, doc.title, doc.badge, doc.note, ...(doc.tags || [])].join(" ").toLowerCase();
       if (hay.includes(q)) return true;
       if (Array.isArray(SEARCH_INDEX)) {
-        const tokens = q.split(/\s+/).filter(Boolean);
+        const tokenGroups = expandQueryTokenGroups(q);
         return SEARCH_INDEX.some(item => {
           if (item.courseId !== course.id || item.docId !== doc.id) return false;
-          const h = `${item.title || ""} ${item.snippet || ""}`.toLowerCase();
-          return tokens.every(t => h.includes(t));
+          const h = `${item.title || ""} ${item.body || item.snippet || ""}`.toLowerCase();
+          return tokenGroups.every(alts => alts.some(a => h.includes(a)));
         });
       }
       return false;
@@ -2102,12 +2184,20 @@
       return { course, doc };
     }
 
-    function openReader(courseId, docId, preferredMode, targetSectionId) {
+    function openReader(courseId, docId, preferredMode, targetSectionId, explicitPdfPage) {
       const found = findDoc(courseId, docId);
       if (!found) return;
+      // Invalidate any in-flight async loads immediately (prevents race/cross-doc overwrite)
+      webLoadToken++;
+      pdfLoadToken++;
+      pdfRenderToken++;
+      if (webAbortCtrl) { try { webAbortCtrl.abort(); } catch (_) {} webAbortCtrl = null; }
+
       curCourse = found.course;
       curDoc = found.doc;
       pendingSectionId = targetSectionId || "";
+      pendingPdfPage = (Number.isFinite(explicitPdfPage) && explicitPdfPage >= 1) ? explicitPdfPage : 0;
+      activeSectionId = pendingSectionId;
       const hasWeb = !!curDoc.htmlUrl;
       if (preferredMode === "pdf") {
         curMode = "pdf";
@@ -2152,6 +2242,13 @@
     function closeReader(fromHash) {
       if (!readerOpen) return;
       readerOpen = false;
+      webLoadToken++;
+      pdfLoadToken++;
+      pdfRenderToken++;
+      if (webAbortCtrl) { try { webAbortCtrl.abort(); } catch (_) {} webAbortCtrl = null; }
+      activeSectionId = "";
+      pendingSectionId = "";
+      pendingPdfPage = 0;
       document.getElementById("reader-overlay").classList.remove("open");
       document.body.classList.remove("reading-open");
       cleanupObservers();
@@ -2163,11 +2260,17 @@
     function cleanupObservers() {
       if (tocObserver) { tocObserver.disconnect(); tocObserver = null; }
       if (streamObserver) { streamObserver.disconnect(); streamObserver = null; }
+      if (streamScrollCleanup) { streamScrollCleanup(); streamScrollCleanup = null; }
     }
 
     function syncHash() {
       if (!readerOpen || !curCourse || !curDoc) return;
-      const target = `#read/${encodeURIComponent(curCourse.id)}/${encodeURIComponent(curDoc.id)}/${curMode}`;
+      let target = `#read/${encodeURIComponent(curCourse.id)}/${encodeURIComponent(curDoc.id)}/${curMode}`;
+      if (curMode === "web" && activeSectionId) {
+        target += `/${encodeURIComponent(activeSectionId)}`;
+      } else if (curMode === "pdf" && pdfPage >= 1) {
+        target += `/p${pdfPage}`;
+      }
       if (location.hash !== target) {
         history.replaceState(null, "", target);
       }
@@ -2175,6 +2278,10 @@
 
     function applyReaderMode(mode, updateUrl) {
       if (mode === "web" && !curDoc.htmlUrl) mode = "pdf";
+      webLoadToken++;
+      pdfLoadToken++;
+      pdfRenderToken++;
+      if (webAbortCtrl) { try { webAbortCtrl.abort(); } catch (_) {} webAbortCtrl = null; }
       curMode = mode;
       const isWeb = mode === "web";
 
@@ -2206,8 +2313,14 @@
       if (!sectionId) return false;
       const el = prose.querySelector(`#${CSS.escape(sectionId)}`);
       if (!el) return false;
-      const det = el.closest("details");
-      if (det && !det.open) det.open = true;
+      // Open all enclosing <details> ancestors (outer answers container + per-question answer card)
+      let det = el.closest("details");
+      while (det) {
+        if (!det.open) det.open = true;
+        det = det.parentElement ? det.parentElement.closest("details") : null;
+      }
+      activeSectionId = sectionId;
+      syncHash();
       el.scrollIntoView({ behavior: instant ? "instant" : "smooth", block: "start" });
       el.classList.remove("sec-flash");
       void el.offsetWidth;
@@ -2219,6 +2332,10 @@
     /* ---------- MODE 3: WEB ARTICLE LOADER + KATEX + TOC SPY ---------- */
     async function loadWebArticle() {
       cleanupObservers();
+      const reqToken = ++webLoadToken;
+      const courseSnap = curCourse;
+      const docSnap = curDoc;
+      const targetUrl = docSnap.htmlUrl;
       const targetSec = pendingSectionId;
       pendingSectionId = "";
       const prose = document.getElementById("article-prose");
@@ -2230,21 +2347,21 @@
       prose.style.setProperty("--prose-size", `${proseSize}px`);
       head.innerHTML = `
         <div class="article-kicker">
-          <span>${esc(curCourse.name)}</span>
-          ${curDoc.badge ? `<span>·</span><span>${esc(curDoc.badge)}</span>` : ""}
+          <span>${esc(courseSnap.name)}</span>
+          ${docSnap.badge ? `<span>·</span><span>${esc(docSnap.badge)}</span>` : ""}
         </div>
-        <h1>${esc(curDoc.title)}</h1>
-        ${curDoc.note ? `<p>${esc(curDoc.note)}</p>` : ""}
+        <h1>${esc(docSnap.title)}</h1>
+        ${docSnap.note ? `<p>${esc(docSnap.note)}</p>` : ""}
         <div class="article-head-meta">
-          <span>原版共 ${curDoc.pages || "—"} 页 · ${esc(curDoc.sizeText)}</span>
-          ${curDoc.docType === "exam" ? `<span>· 自测模式：答案默认折叠</span>` : ""}
+          <span>原版共 ${docSnap.pages || "—"} 页 · ${esc(docSnap.sizeText)}</span>
+          ${docSnap.docType === "exam" ? `<span>· 自测模式：答案逐题默认折叠</span>` : ""}
           <button type="button" id="head-switch-pdf">切换至原版 PDF 双页书桌 →</button>
         </div>
       `;
       document.getElementById("head-switch-pdf").addEventListener("click", () => applyReaderMode("pdf", true));
 
       // Render TOC
-      const toc = curDoc.toc || [];
+      const toc = docSnap.toc || [];
       tocList.innerHTML = toc.map(item =>
         `<li><a class="toc-link lv-${item.level}" href="#${esc(item.id)}" data-target="${esc(item.id)}">${esc(item.text)}</a></li>`
       ).join("");
@@ -2258,32 +2375,49 @@
       });
 
       // Render prev/next document pager within same course
-      const idx = curCourse.docs.findIndex(d => d.id === curDoc.id);
-      const prevD = idx > 0 ? curCourse.docs[idx - 1] : null;
-      const nextD = idx >= 0 && idx < curCourse.docs.length - 1 ? curCourse.docs[idx + 1] : null;
+      const idx = courseSnap.docs.findIndex(d => d.id === docSnap.id);
+      const prevD = idx > 0 ? courseSnap.docs[idx - 1] : null;
+      const nextD = idx >= 0 && idx < courseSnap.docs.length - 1 ? courseSnap.docs[idx + 1] : null;
       const pager = document.getElementById("article-pager");
       pager.innerHTML = `
         ${prevD ? `<button class="pager-btn" type="button" data-go="${esc(prevD.id)}"><small>← 上一份资料</small><span>${esc(prevD.title)}</span></button>` : `<span></span>`}
         ${nextD ? `<button class="pager-btn" type="button" data-go="${esc(nextD.id)}" style="text-align:right"><small>下一份资料 →</small><span>${esc(nextD.title)}</span></button>` : `<span></span>`}
       `;
       pager.querySelectorAll("[data-go]").forEach(b => {
-        b.addEventListener("click", () => openReader(curCourse.id, b.dataset.go, "web"));
+        b.addEventListener("click", () => openReader(courseSnap.id, b.dataset.go, "web"));
       });
 
       prose.innerHTML = '<p style="color:var(--muted)">正在载入网页精排正文…</p>';
       try {
-        let html = articleCache.get(curDoc.htmlUrl);
+        let html = articleCache.get(targetUrl);
         if (!html) {
-          const resp = await fetch(curDoc.htmlUrl);
+          const ctrl = new AbortController();
+          webAbortCtrl = ctrl;
+          const resp = await fetch(targetUrl, { signal: ctrl.signal });
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           html = await resp.text();
-          articleCache.set(curDoc.htmlUrl, html);
+          // Always cache under the captured targetUrl (never mutable curDoc!)
+          articleCache.set(targetUrl, html);
         }
+        // Bail out immediately if user switched doc/mode or closed reader while fetching
+        if (reqToken !== webLoadToken || !readerOpen || curMode !== "web" || curDoc !== docSnap) return;
+
         prose.innerHTML = html;
         // Open external practice links (e.g. LeetCode) safely in new tab
         prose.querySelectorAll("a[href^='http']").forEach(a => {
           a.setAttribute("target", "_blank");
           a.setAttribute("rel", "noopener noreferrer");
+        });
+
+        // Bind per-question expand/collapse-all button inside exam answers
+        prose.querySelectorAll(".exam-q-toggle-all").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const container = btn.closest(".exam-answers-body") || prose;
+            const cards = Array.from(container.querySelectorAll("details.exam-q-answer"));
+            const shouldOpen = cards.some(c => !c.open);
+            cards.forEach(c => { c.open = shouldOpen; });
+            btn.textContent = shouldOpen ? "收起全部解析" : "展开全部解析";
+          });
         });
 
         // Render KaTeX formulas on Pandoc .math.inline / .math.display spans
@@ -2297,9 +2431,12 @@
           });
         }
 
-        // Scroll directly to search-jumped section if requested
+        // Scroll directly to search-jumped / URL-hashed section if requested
         if (targetSec) {
-          requestAnimationFrame(() => scrollToArticleSection(prose, targetSec, true));
+          requestAnimationFrame(() => {
+            if (reqToken !== webLoadToken || !readerOpen || curMode !== "web") return;
+            scrollToArticleSection(prose, targetSec, true);
+          });
         }
 
         // ScrollSpy for TOC
@@ -2307,6 +2444,7 @@
         const headings = Array.from(prose.querySelectorAll("h1[id], h2[id], h3[id]"));
         if (headings.length && "IntersectionObserver" in window) {
           tocObserver = new IntersectionObserver(entries => {
+            if (reqToken !== webLoadToken) return;
             const visible = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
             if (!visible.length) return;
             const id = visible[0].target.id;
@@ -2315,6 +2453,8 @@
           headings.forEach(h => tocObserver.observe(h));
         }
       } catch (err) {
+        if (err && err.name === "AbortError") return;
+        if (reqToken !== webLoadToken || !readerOpen || curMode !== "web" || curDoc !== docSnap) return;
         prose.innerHTML = `<p style="color:var(--muted)">网页精排加载失败（${esc(err.message)}），请点击上方切换至「原版 PDF」阅读。</p>`;
       }
     }
@@ -2445,6 +2585,12 @@
 
     async function loadPdfDesk() {
       cleanupObservers();
+      const reqToken = ++pdfLoadToken;
+      const docSnap = curDoc;
+      const targetUrl = docSnap.pdfUrl;
+      const explicitPg = pendingPdfPage;
+      pendingPdfPage = 0;
+
       const status = document.getElementById("pdf-status");
       const spreadWrap = document.getElementById("pdf-spread-wrap");
       const spreadNav = document.getElementById("spread-nav-row");
@@ -2456,9 +2602,13 @@
       status.style.display = "block";
       status.textContent = "正在铺开原版 PDF 书页…";
 
-      // Restore last read page
-      const saved = parseInt(localStorage.getItem(pdfProgressKey(curDoc)) || "1", 10);
-      pdfPage = Number.isFinite(saved) && saved >= 1 ? saved : 1;
+      // Explicit URL hash page overrides localStorage progress
+      if (explicitPg >= 1) {
+        pdfPage = explicitPg;
+      } else {
+        const saved = parseInt(localStorage.getItem(pdfProgressKey(docSnap)) || "1", 10);
+        pdfPage = Number.isFinite(saved) && saved >= 1 ? saved : 1;
+      }
       pdfZoom = 1.0;
       if (window.innerWidth < 960) {
         pdfViewMode = "stream";
@@ -2467,24 +2617,37 @@
 
       try {
         const pdfjsLib = await getPdfJs();
-        if (pdfDocUrl !== curDoc.pdfUrl || !pdfDoc) {
+        if (reqToken !== pdfLoadToken || !readerOpen || curMode !== "pdf" || curDoc !== docSnap) return;
+        if (pdfDocUrl !== targetUrl || !pdfDoc) {
           const loadingTask = pdfjsLib.getDocument({
-            url: curDoc.pdfUrl,
+            url: targetUrl,
             cMapUrl: "vendor/pdfjs/cmaps/",
             cMapPacked: true,
             standardFontDataUrl: "vendor/pdfjs/standard_fonts/",
           });
-          pdfDoc = await loadingTask.promise;
-          pdfDocUrl = curDoc.pdfUrl;
-          pdfOutlineItems = await extractPdfOutline(pdfDoc);
+          const loadedDoc = await loadingTask.promise;
+          if (reqToken !== pdfLoadToken || !readerOpen || curMode !== "pdf" || curDoc !== docSnap) {
+            try { loadedDoc.destroy(); } catch (_) {}
+            return;
+          }
+          const outline = await extractPdfOutline(loadedDoc);
+          if (reqToken !== pdfLoadToken || !readerOpen || curMode !== "pdf" || curDoc !== docSnap) {
+            try { loadedDoc.destroy(); } catch (_) {}
+            return;
+          }
+          pdfDoc = loadedDoc;
+          pdfDocUrl = targetUrl;
+          pdfOutlineItems = outline;
         }
         if (pdfPage > pdfDoc.numPages) pdfPage = 1;
         status.style.display = "none";
         syncPdfControls();
+        syncHash();
         renderPdfToc();
         renderPdfView();
       } catch (err) {
-        status.innerHTML = `PDF 书桌渲染失败（${esc(err.message)}），可 <a href="${esc(curDoc.pdfUrl)}" target="_blank" rel="noopener" style="color:var(--r-ink)">在新窗口打开原版 PDF</a>。`;
+        if (reqToken !== pdfLoadToken || !readerOpen || curMode !== "pdf" || curDoc !== docSnap) return;
+        status.innerHTML = `PDF 书桌渲染失败（${esc(err.message)}），可 <a href="${esc(targetUrl)}" target="_blank" rel="noopener" style="color:var(--r-ink)">在新窗口打开原版 PDF</a>。`;
       }
     }
 
@@ -2611,6 +2774,7 @@
         pdfPage = leftPage;
         savePdfPage(pdfPage);
         syncPdfControls();
+        syncHash();
 
         streamWrap.style.display = "none";
         streamWrap.innerHTML = "";
@@ -2702,26 +2866,70 @@
           }
         };
 
+        // 1. Preload observer ONLY renders nearby pages (NEVER mutates active page or saved progress!)
         streamObserver = new IntersectionObserver(entries => {
           entries.forEach(entry => {
             if (entry.isIntersecting) {
               renderHolder(entry.target);
-              const p = parseInt(entry.target.dataset.page, 10);
-              if (entry.intersectionRatio >= 0.25) {
-                pdfPage = p;
-                savePdfPage(p);
-                syncPdfControls();
-              }
             }
           });
-        }, { root: stage, rootMargin: "600px 0px 600px 0px", threshold: [0, 0.28] });
+        }, { root: stage, rootMargin: "600px 0px 600px 0px", threshold: 0 });
 
         placeholders.forEach(h => streamObserver.observe(h));
 
+        // 2. Restore initial target page position cleanly before enabling scroll progress tracking
         if (pdfPage > 1 && placeholders[pdfPage - 1]) {
           placeholders[pdfPage - 1].scrollIntoView({ behavior: "instant", block: "start" });
+        } else {
+          stage.scrollTop = 0;
         }
         renderHolder(placeholders[pdfPage - 1] || placeholders[0]);
+        if (placeholders[pdfPage]) renderHolder(placeholders[pdfPage]);
+        syncPdfControls();
+        syncHash();
+
+        // 3. Separate true-viewport current-page tracker (runs ONLY after user scrolls, measuring actual visible area)
+        let scrollRaf = 0;
+        let userInteracted = false;
+        const markInteracted = () => { userInteracted = true; };
+        const updateVisiblePage = () => {
+          scrollRaf = 0;
+          if (token !== pdfRenderToken || !userInteracted) return;
+          const stageRect = stage.getBoundingClientRect();
+          let bestPage = pdfPage;
+          let bestVisible = -1;
+          for (const holder of placeholders) {
+            const r = holder.getBoundingClientRect();
+            const visTop = Math.max(r.top, stageRect.top);
+            const visBot = Math.min(r.bottom, stageRect.bottom);
+            const visH = visBot - visTop;
+            if (visH > bestVisible) {
+              bestVisible = visH;
+              bestPage = parseInt(holder.dataset.page, 10);
+            }
+          }
+          if (bestVisible > 0 && bestPage !== pdfPage) {
+            pdfPage = bestPage;
+            savePdfPage(pdfPage);
+            syncPdfControls();
+            syncHash();
+          }
+        };
+        const onScroll = () => {
+          if (!userInteracted || scrollRaf) return;
+          scrollRaf = requestAnimationFrame(updateVisiblePage);
+        };
+        stage.addEventListener("wheel", markInteracted, { passive: true });
+        stage.addEventListener("touchstart", markInteracted, { passive: true });
+        stage.addEventListener("pointerdown", markInteracted, { passive: true });
+        stage.addEventListener("scroll", onScroll, { passive: true });
+        streamScrollCleanup = () => {
+          stage.removeEventListener("wheel", markInteracted);
+          stage.removeEventListener("touchstart", markInteracted);
+          stage.removeEventListener("pointerdown", markInteracted);
+          stage.removeEventListener("scroll", onScroll);
+          if (scrollRaf) cancelAnimationFrame(scrollRaf);
+        };
       }
     }
 
@@ -2739,6 +2947,7 @@
         if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
         savePdfPage(pdfPage);
         syncPdfControls();
+        syncHash();
       }
     }
 
@@ -2754,12 +2963,59 @@
         if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
         savePdfPage(pdfPage);
         syncPdfControls();
+        syncHash();
       }
     }
 
     /* ===================================================================== */
-    /* CHAPTER-LEVEL GLOBAL INSTANT SEARCH                                   */
+    /* FULL-TEXT CHAPTER SEARCH WITH SYNONYMS & MATCH-CENTERED SNIPPETS      */
     /* ===================================================================== */
+    const SEARCH_SYNONYM_GROUPS = [
+      ["霍夫曼", "哈夫曼", "huffman"],
+      ["分枝定界", "分支定界", "branch and bound", "bbs"],
+      ["动态规划", "动规", "dp"],
+      ["最短路径", "最短路", "dijkstra", "迪杰斯特拉"],
+      ["最大团", "clique", "dclique", "k-core"],
+      ["最近点对", "closest pair"],
+      ["汉诺塔", "hanoi"],
+      ["最小延迟", "minimum lateness"],
+      ["松弛", "松弛量", "relax", "slack"],
+      ["背包", "knapsack"],
+      ["人工智能", "ai", "agi"],
+      ["主元素", "多数元素", "majority"],
+      ["中位数", "bfprt", "select"],
+    ];
+
+    function expandQueryTokenGroups(rawQuery) {
+      const tokens = rawQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      return tokens.map(tok => {
+        const set = new Set([tok]);
+        for (const grp of SEARCH_SYNONYM_GROUPS) {
+          if (grp.some(w => w === tok || (tok.length >= 2 && w.includes(tok)) || (w.length >= 2 && tok.includes(w)))) {
+            grp.forEach(w => set.add(w));
+          }
+        }
+        return Array.from(set);
+      });
+    }
+
+    function buildMatchSnippet(body, allAlts) {
+      if (!body) return "";
+      const lower = body.toLowerCase();
+      let bestPos = -1;
+      for (const alt of allAlts) {
+        if (!alt) continue;
+        const pos = lower.indexOf(alt);
+        if (pos >= 0 && (bestPos < 0 || pos < bestPos)) bestPos = pos;
+      }
+      if (bestPos < 0) {
+        return body.length > 110 ? body.slice(0, 110).trim() + "…" : body;
+      }
+      const start = Math.max(0, bestPos - 32);
+      const end = Math.min(body.length, bestPos + 76);
+      return (start > 0 ? "…" : "") + body.slice(start, end).trim() + (end < body.length ? "…" : "");
+    }
+
     async function ensureSearchIndex() {
       if (SEARCH_INDEX) return SEARCH_INDEX;
       if (!searchIndexPromise) {
@@ -2773,12 +3029,10 @@
 
     function highlightTokens(text, tokens) {
       let safe = esc(text);
-      for (const tok of tokens) {
-        if (!tok) continue;
-        const pat = new RegExp(tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
-        safe = safe.replace(pat, m => `<mark>${m}</mark>`);
-      }
-      return safe;
+      const uniq = Array.from(new Set(tokens.filter(Boolean))).sort((a, b) => b.length - a.length);
+      if (!uniq.length) return safe;
+      const pat = new RegExp(uniq.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
+      return safe.replace(pat, m => `<mark>${m}</mark>`);
     }
 
     function closeSearchDropdown() {
@@ -2812,43 +3066,57 @@
       }
       const index = await ensureSearchIndex();
       if (query.trim() !== raw) return;
-      const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+      const tokenGroups = expandQueryTokenGroups(raw);
+      const rawTokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+      const highlightTerms = Array.from(new Set([...rawTokens, ...tokenGroups.flat()]));
       const scored = [];
       for (const item of index) {
         const titleL = (item.title || "").toLowerCase();
         const docL = (item.docTitle || "").toLowerCase();
         const courseL = (item.courseName || "").toLowerCase();
-        const snipL = (item.snippet || "").toLowerCase();
-        const hay = `${titleL} ${docL} ${courseL} ${snipL}`;
+        const bodyRaw = item.body || item.snippet || "";
+        const bodyL = bodyRaw.toLowerCase();
+        const hay = `${titleL} ${docL} ${courseL} ${bodyL}`;
         let ok = true;
         let score = 0;
-        for (const t of tokens) {
-          if (!hay.includes(t)) { ok = false; break; }
-          if (titleL.includes(t)) score += titleL.startsWith(t) ? 16 : 12;
-          if (docL.includes(t) || courseL.includes(t)) score += 5;
-          if (snipL.includes(t)) score += 3;
+        for (let gi = 0; gi < tokenGroups.length; gi++) {
+          const alts = tokenGroups[gi];
+          const primary = rawTokens[gi];
+          if (!alts.some(a => hay.includes(a))) { ok = false; break; }
+          if (titleL.includes(primary)) score += titleL.startsWith(primary) ? 20 : 14;
+          else if (alts.some(a => titleL.includes(a))) score += 10;
+          if (docL.includes(primary) || courseL.includes(primary)) score += 6;
+          if (bodyL.includes(primary)) score += 5;
+          else if (alts.some(a => bodyL.includes(a))) score += 3;
         }
         if (ok) {
           score += item.level === 1 ? 2 : (item.level === 2 ? 1 : 0);
-          scored.push({ item, score });
+          scored.push({
+            item,
+            score,
+            matchedSnippet: buildMatchSnippet(bodyRaw, highlightTerms),
+          });
         }
       }
       scored.sort((a, b) => b.score - a.score || (a.item.level - b.item.level));
-      searchHits = scored.slice(0, 10).map(x => x.item);
+      const top = scored.slice(0, 10);
+      searchHits = top.map(x => x.item);
       searchActiveIdx = searchHits.length ? 0 : -1;
 
       if (!searchHits.length) {
-        dd.innerHTML = `<div class="sd-empty">未在章节与正文中找到 “${esc(raw)}”</div>`;
+        dd.innerHTML = `<div class="sd-empty">未在全站章节与正文中找到 “${esc(raw)}”</div>`;
         dd.hidden = false;
         return;
       }
 
       dd.innerHTML = `
         <div class="sd-head">
-          <span>直达章节 · 匹配 ${scored.length} 处</span>
+          <span>全文直达 · 匹配 ${scored.length} 处</span>
           <span>↑↓ 选择 · Enter 跳转</span>
         </div>
-        ${searchHits.map((h, i) => `
+        ${top.map((entry, i) => {
+          const h = entry.item;
+          return `
           <button class="sd-item ${i === 0 ? "active" : ""}" type="button" role="option" data-hit-idx="${i}" style="${themeStyle(h.courseTheme)}">
             <div class="sd-meta">
               <span class="sd-dot"></span>
@@ -2856,10 +3124,10 @@
               <span>·</span>
               <span>${esc(h.docTitle)}</span>
             </div>
-            <div class="sd-title">${highlightTokens(h.title, tokens)}</div>
-            ${h.snippet ? `<div class="sd-snippet">${highlightTokens(h.snippet, tokens)}</div>` : ""}
-          </button>
-        `).join("")}
+            <div class="sd-title">${highlightTokens(h.title, highlightTerms)}</div>
+            ${entry.matchedSnippet ? `<div class="sd-snippet">${highlightTokens(entry.matchedSnippet, highlightTerms)}</div>` : ""}
+          </button>`;
+        }).join("")}
       `;
       dd.hidden = false;
       dd.querySelectorAll(".sd-item").forEach(btn => {
@@ -2872,9 +3140,20 @@
     }
 
     function openFromHash() {
-      const m = location.hash.match(/^#read\/([^/]+)\/([^/]+)(?:\/(web|pdf))?$/);
+      const m = location.hash.match(/^#read\/([^/]+)\/([^/]+)(?:\/(web|pdf))?(?:\/([^/]+))?$/);
       if (m) {
-        openReader(decodeURIComponent(m[1]), decodeURIComponent(m[2]), m[3] || "");
+        const courseId = decodeURIComponent(m[1]);
+        const docId = decodeURIComponent(m[2]);
+        const mode = m[3] || "";
+        const extra = m[4] ? decodeURIComponent(m[4]) : "";
+        let targetSec = "";
+        let explicitPg = 0;
+        if (mode === "pdf" && /^p(\d+)$/i.test(extra)) {
+          explicitPg = parseInt(extra.slice(1), 10);
+        } else if (extra && mode !== "pdf") {
+          targetSec = extra;
+        }
+        openReader(courseId, docId, mode, targetSec, explicitPg);
       } else if (readerOpen) {
         closeReader(true);
       }
@@ -2930,6 +3209,15 @@
 
       // Reader toolbar events
       document.getElementById("rb-back").addEventListener("click", () => closeReader(false));
+      document.getElementById("rb-share").addEventListener("click", async () => {
+        syncHash();
+        try {
+          await navigator.clipboard.writeText(location.href);
+          showToast(curMode === "pdf" ? `已复制第 ${pdfPage} 页直达链接` : "已复制当前章节直达链接");
+        } catch {
+          showToast("请复制地址栏直达链接");
+        }
+      });
       document.getElementById("rb-doc-select").addEventListener("change", e => {
         if (curCourse) openReader(curCourse.id, e.target.value, curMode);
       });

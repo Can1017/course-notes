@@ -49,10 +49,14 @@ jobs:
             "https://github.com/lxgw/LxgwWenKai/releases/latest/download/LXGWWenKai-Medium.ttf" || true
           fc-cache -f || true
 
-      - name: Clone latest cn-doc-typeset skill
+      - name: Clone pinned cn-doc-typeset skill
         if: steps.mode.outputs.rebuild == 'true'
         run: |
-          git clone --depth 1 https://github.com/Can1017/cn-doc-typeset.git /tmp/cn-doc-typeset
+          SKILL_SHA="e3ef961bc3cbf1a8d83b66071c5839fc31cd367c"
+          git init /tmp/cn-doc-typeset
+          git -C /tmp/cn-doc-typeset remote add origin https://github.com/Can1017/cn-doc-typeset.git
+          git -C /tmp/cn-doc-typeset fetch --depth 1 origin "$SKILL_SHA"
+          git -C /tmp/cn-doc-typeset checkout --detach FETCH_HEAD
 
       - name: Setup Node.js and install vendor reader assets (PDF.js & KaTeX)
         uses: actions/setup-node@v4
