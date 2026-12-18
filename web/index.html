@@ -7,81 +7,52 @@
   <meta name="description" content="整理自用的课程讲义、作业解析与专题汇编，按课程归档，方便随时查阅与下载。" />
   <style>
     :root {
-      --bg: #fafaf9;
-      --surface: #ffffff;
-      --surface-2: #f4f4f5;
-      --ink: #18181b;
-      --ink-2: #3f3f46;
-      --muted: #71717a;
-      --border: #e4e4e7;
-      --border-strong: #d4d4d8;
-      --nav-bg: rgba(250, 250, 249, 0.86);
-      --accent: #3730a3;
-      --accent-soft: #eef2ff;
-      --wash-1: rgba(79, 70, 229, 0.08);
-      --wash-2: rgba(14, 165, 233, 0.07);
-      --wash-3: rgba(220, 38, 38, 0.06);
-      --wash-4: rgba(217, 119, 6, 0.06);
-      --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.04);
-      --shadow-md: 0 6px 20px -6px rgba(24, 24, 27, 0.08), 0 1px 3px rgba(24, 24, 27, 0.04);
-      --shadow-lg: 0 22px 48px -12px rgba(24, 24, 27, 0.16);
-      --radius: 12px;
+      --bg: #faf8f5;
+      --bg-elev: #ffffff;
+      --ink: #171717;
+      --ink-2: #404040;
+      --muted: #737373;
+      --rule: #e5e2dc;
+      --rule-strong: #c8c3b8;
+      --nav-bg: rgba(250, 248, 245, 0.88);
+      --pill-bg: #f1eee8;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --serif: "Source Han Serif SC", "Songti SC", "Noto Serif CJK SC", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Source Han Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     }
 
     html[data-theme="dark"] {
-      --bg: #0c0e14;
-      --surface: #141720;
-      --surface-2: #1c202c;
-      --ink: #f4f4f5;
-      --ink-2: #d4d4d8;
-      --muted: #9ca3af;
-      --border: rgba(255, 255, 255, 0.09);
-      --border-strong: rgba(255, 255, 255, 0.18);
-      --nav-bg: rgba(12, 14, 20, 0.84);
-      --accent: #818cf8;
-      --accent-soft: rgba(129, 140, 248, 0.14);
-      --wash-1: rgba(99, 102, 241, 0.16);
-      --wash-2: rgba(14, 165, 233, 0.12);
-      --wash-3: rgba(239, 68, 68, 0.11);
-      --wash-4: rgba(245, 158, 11, 0.09);
-      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
-      --shadow-md: 0 10px 26px -6px rgba(0, 0, 0, 0.45);
-      --shadow-lg: 0 24px 52px -12px rgba(0, 0, 0, 0.7);
+      --bg: #0f1115;
+      --bg-elev: #171a21;
+      --ink: #f0efe9;
+      --ink-2: #c8c6be;
+      --muted: #8b8d94;
+      --rule: rgba(255, 255, 255, 0.09);
+      --rule-strong: rgba(255, 255, 255, 0.2);
+      --nav-bg: rgba(15, 17, 21, 0.86);
+      --pill-bg: rgba(255, 255, 255, 0.06);
     }
 
-    /* Editorial per-course accent palettes (rich, crisp, restrained) */
-    .theme-indigo  { --c-main: #4338ca; --c-mid: #0284c7; --c-ink: #3730a3; --c-soft: #eef2ff; --c-line: rgba(67, 56, 202, 0.28); }
-    .theme-crimson { --c-main: #b91c1c; --c-mid: #d97706; --c-ink: #991b1b; --c-soft: #fef2f2; --c-line: rgba(185, 28, 28, 0.26); }
-    .theme-emerald { --c-main: #047857; --c-mid: #0d9488; --c-ink: #065f46; --c-soft: #ecfdf5; --c-line: rgba(4, 120, 87, 0.26); }
-    .theme-violet  { --c-main: #6d28d9; --c-mid: #db2777; --c-ink: #5b21b6; --c-soft: #f5f3ff; --c-line: rgba(109, 40, 217, 0.26); }
-    .theme-amber   { --c-main: #b45309; --c-mid: #e11d48; --c-ink: #92400e; --c-soft: #fffbeb; --c-line: rgba(180, 83, 9, 0.26); }
-    .theme-sky     { --c-main: #0369a1; --c-mid: #4f46e5; --c-ink: #075985; --c-soft: #f0f9ff; --c-line: rgba(3, 105, 161, 0.26); }
+    /* Editorial print-inspired per-course palettes */
+    .theme-indigo  { --c-ink: #2e3a8c; --c-cover: #24337a; --c-cover-2: #172255; --c-accent: #7dd3fc; --c-wash: rgba(46, 58, 140, 0.055); --c-soft: rgba(46, 58, 140, 0.1); }
+    .theme-crimson { --c-ink: #9f1d20; --c-cover: #8e1b1f; --c-cover-2: #5c1114; --c-accent: #fcd34d; --c-wash: rgba(159, 29, 32, 0.055); --c-soft: rgba(159, 29, 32, 0.1); }
+    .theme-emerald { --c-ink: #0f6b53; --c-cover: #0c5945; --c-cover-2: #07392c; --c-accent: #6ee7b7; --c-wash: rgba(15, 107, 83, 0.055); --c-soft: rgba(15, 107, 83, 0.1); }
+    .theme-violet  { --c-ink: #5b2d91; --c-cover: #4c237d; --c-cover-2: #2f1450; --c-accent: #f0abfc; --c-wash: rgba(91, 45, 145, 0.055); --c-soft: rgba(91, 45, 145, 0.1); }
+    .theme-amber   { --c-ink: #9a4a0c; --c-cover: #8c410b; --c-cover-2: #572706; --c-accent: #fde68a; --c-wash: rgba(154, 74, 12, 0.055); --c-soft: rgba(154, 74, 12, 0.1); }
+    .theme-sky     { --c-ink: #0b5d8a; --c-cover: #0a4e74; --c-cover-2: #06324c; --c-accent: #bae6fd; --c-wash: rgba(11, 93, 138, 0.055); --c-soft: rgba(11, 93, 138, 0.1); }
 
-    html[data-theme="dark"] .theme-indigo  { --c-main: #6366f1; --c-ink: #a5b4fc; --c-soft: rgba(99, 102, 241, 0.14); }
-    html[data-theme="dark"] .theme-crimson { --c-main: #dc2626; --c-ink: #fca5a5; --c-soft: rgba(220, 38, 38, 0.14); }
-    html[data-theme="dark"] .theme-emerald { --c-main: #10b981; --c-ink: #6ee7b7; --c-soft: rgba(16, 185, 129, 0.14); }
-    html[data-theme="dark"] .theme-violet  { --c-main: #8b5cf6; --c-ink: #c4b5fd; --c-soft: rgba(139, 92, 246, 0.14); }
-    html[data-theme="dark"] .theme-amber   { --c-main: #f59e0b; --c-ink: #fcd34d; --c-soft: rgba(245, 158, 11, 0.14); }
-    html[data-theme="dark"] .theme-sky     { --c-main: #0ea5e9; --c-ink: #7dd3fc; --c-soft: rgba(14, 165, 233, 0.14); }
-
-    /* Subtle doc-type icon tones */
-    .dt-handbook    { --dt-bg: var(--c-main); --dt-fg: #ffffff; }
-    .dt-compilation { --dt-bg: var(--c-main); --dt-fg: #ffffff; }
-    .dt-notes       { --dt-bg: #eef2ff; --dt-fg: #3730a3; }
-    .dt-homework    { --dt-bg: #e0f2fe; --dt-fg: #0369a1; }
-    .dt-exam        { --dt-bg: #f3e8ff; --dt-fg: #6b21a8; }
-    .dt-cheatsheet  { --dt-bg: #fef3c7; --dt-fg: #b45309; }
-
-    html[data-theme="dark"] .dt-notes      { --dt-bg: rgba(99, 102, 241, 0.16); --dt-fg: #a5b4fc; }
-    html[data-theme="dark"] .dt-homework   { --dt-bg: rgba(14, 165, 233, 0.16); --dt-fg: #7dd3fc; }
-    html[data-theme="dark"] .dt-exam       { --dt-bg: rgba(168, 85, 247, 0.16); --dt-fg: #d8b4fe; }
-    html[data-theme="dark"] .dt-cheatsheet { --dt-bg: rgba(245, 158, 11, 0.16); --dt-fg: #fcd34d; }
+    html[data-theme="dark"] .theme-indigo  { --c-ink: #93a8ff; --c-wash: rgba(147, 168, 255, 0.08); --c-soft: rgba(147, 168, 255, 0.15); }
+    html[data-theme="dark"] .theme-crimson { --c-ink: #f89396; --c-wash: rgba(248, 147, 150, 0.08); --c-soft: rgba(248, 147, 150, 0.15); }
+    html[data-theme="dark"] .theme-emerald { --c-ink: #6ee7b7; --c-wash: rgba(110, 231, 183, 0.08); --c-soft: rgba(110, 231, 183, 0.15); }
+    html[data-theme="dark"] .theme-violet  { --c-ink: #d0b2ff; --c-wash: rgba(208, 178, 255, 0.08); --c-soft: rgba(208, 178, 255, 0.15); }
+    html[data-theme="dark"] .theme-amber   { --c-ink: #fcd34d; --c-wash: rgba(252, 211, 77, 0.08); --c-soft: rgba(252, 211, 77, 0.15); }
+    html[data-theme="dark"] .theme-sky     { --c-ink: #7dd3fc; --c-wash: rgba(125, 211, 252, 0.08); --c-soft: rgba(125, 211, 252, 0.15); }
 
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
+      font-family: var(--sans);
       background: var(--bg);
       color: var(--ink);
       line-height: 1.65;
@@ -90,28 +61,28 @@
       overflow-x: clip;
     }
 
-    /* Top spectrum hairline (1.5px editorial signature) */
-    .spectrum-bar {
-      height: 2.5px;
-      background: linear-gradient(90deg, #4338ca 0%, #0284c7 34%, #059669 64%, #d97706 84%, #b91c1c 100%);
+    /* Editorial hairline spectrum along top viewport edge */
+    .top-rule {
+      height: 3px;
+      background: linear-gradient(90deg, #24337a 0%, #0b5d8a 30%, #0f6b53 58%, #9a4a0c 80%, #8e1b1f 100%);
     }
 
-    /* Sticky frosted topbar */
+    /* Sticky minimalist navigation bar */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 40;
-      height: 56px;
+      height: 54px;
       background: var(--nav-bg);
-      backdrop-filter: saturate(160%) blur(12px);
-      -webkit-backdrop-filter: saturate(160%) blur(12px);
-      border-bottom: 1px solid var(--border);
+      backdrop-filter: saturate(150%) blur(12px);
+      -webkit-backdrop-filter: saturate(150%) blur(12px);
+      border-bottom: 1px solid var(--rule);
     }
     .topbar-inner {
-      max-width: 1180px;
+      max-width: 1120px;
       height: 100%;
       margin: 0 auto;
-      padding: 0 24px;
+      padding: 0 28px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -120,39 +91,39 @@
     .brand {
       display: inline-flex;
       align-items: baseline;
-      gap: 8px;
+      gap: 9px;
       text-decoration: none;
       color: var(--ink);
       white-space: nowrap;
     }
     .brand-cn {
+      font-family: var(--serif);
       font-weight: 700;
-      font-size: 15.5px;
+      font-size: 16px;
       letter-spacing: -0.01em;
     }
     .brand-en {
-      font-family: ui-serif, Georgia, "Times New Roman", serif;
+      font-family: Georgia, "Times New Roman", serif;
       font-style: italic;
-      font-size: 13.5px;
+      font-size: 13px;
       color: var(--muted);
     }
     .nav-right {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex: 1;
       min-width: 0;
       justify-content: flex-end;
     }
     .nav-search {
       position: relative;
-      flex: 1 1 160px;
-      min-width: 0;
-      max-width: 240px;
+      flex: 0 1 210px;
+      min-width: 110px;
     }
     .nav-search svg {
       position: absolute;
-      left: 10px;
+      left: 8px;
       top: 50%;
       transform: translateY(-50%);
       color: var(--muted);
@@ -160,38 +131,33 @@
     }
     .nav-search input {
       width: 100%;
-      height: 34px;
-      padding: 0 32px 0 32px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface);
+      height: 32px;
+      padding: 0 26px 0 28px;
+      border: 0;
+      border-bottom: 1px solid var(--rule-strong);
+      border-radius: 0;
+      background: transparent;
       color: var(--ink);
       font-size: 13px;
       outline: none;
       transition: border-color 0.15s ease;
     }
-    .nav-search input:focus {
-      border-color: var(--accent);
-    }
+    .nav-search input:focus { border-bottom-color: var(--ink); }
     .kbd {
       position: absolute;
-      right: 8px;
+      right: 4px;
       top: 50%;
       transform: translateY(-50%);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: var(--mono);
       font-size: 11px;
       color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 0 4px;
-      line-height: 1.45;
       pointer-events: none;
     }
     .nav-btn {
-      height: 34px;
-      padding: 0 10px;
-      border-radius: 8px;
-      border: 1px solid transparent;
+      height: 32px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 0;
       background: transparent;
       color: var(--ink-2);
       display: inline-flex;
@@ -205,485 +171,436 @@
       transition: background 0.14s ease, color 0.14s ease;
       white-space: nowrap;
     }
-    .nav-btn:hover {
-      background: var(--surface-2);
-      color: var(--ink);
-    }
-    .nav-btn.square { width: 34px; padding: 0; }
+    .nav-btn:hover { background: var(--pill-bg); color: var(--ink); }
+    .nav-btn.square { width: 32px; padding: 0; }
 
-    /* Calm editorial header band with subtle watercolor wash */
-    .hero-band {
-      border-bottom: 1px solid var(--border);
-      background:
-        radial-gradient(540px 220px at 12% 0%, var(--wash-1), transparent 72%),
-        radial-gradient(480px 220px at 46% 0%, var(--wash-2), transparent 74%),
-        radial-gradient(500px 220px at 86% 10%, var(--wash-3), transparent 72%),
-        radial-gradient(400px 180px at 72% 100%, var(--wash-4), transparent 74%),
-        var(--surface);
-    }
-    .hero-inner {
-      max-width: 1180px;
+    /* Main editorial container */
+    .page {
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 36px 24px 30px;
+      padding: 0 28px 80px;
     }
-    .hero-title-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 10px 14px;
-      margin-bottom: 10px;
-    }
-    .hero-inner h1 {
-      margin: 0;
-      font-family: "Source Han Serif SC", "Songti SC", "Noto Serif CJK SC", Georgia, serif;
-      font-size: clamp(28px, 3.6vw, 36px);
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
-      color: var(--ink);
-    }
-    .hero-sub-en {
-      font-family: ui-serif, Georgia, "Times New Roman", serif;
-      font-style: italic;
-      font-size: 17px;
-      color: var(--muted);
-    }
-    .hero-desc {
-      margin: 0 0 16px;
-      color: var(--ink-2);
-      font-size: 15px;
-      max-width: 620px;
-    }
-    .hero-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px 14px;
-      font-size: 13px;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-    .meta-sep { color: var(--border-strong); }
 
-    /* Two-column reading layout */
-    .shell {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 30px 24px 72px;
+    /* Swiss 2-column masthead */
+    .masthead {
+      padding: 44px 0 30px;
       display: grid;
-      grid-template-columns: 224px minmax(0, 1fr);
-      gap: 36px;
-      align-items: start;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 24px 48px;
+      align-items: end;
+      border-bottom: 1.5px solid var(--ink);
     }
-    aside.sidebar {
-      position: sticky;
-      top: 80px;
-      max-height: calc(100vh - 100px);
-      overflow-y: auto;
-      padding-right: 4px;
+    .masthead h1 {
+      margin: 0 0 10px;
+      font-family: var(--serif);
+      font-size: clamp(32px, 4.2vw, 44px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
     }
-    .side-label {
-      font-size: 11.5px;
-      font-weight: 600;
+    .masthead-en {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: 0.48em;
       color: var(--muted);
-      margin: 0 0 8px 10px;
-      letter-spacing: 0.04em;
+      margin-left: 12px;
+      letter-spacing: 0;
     }
-    .side-group { margin-bottom: 22px; }
-    .side-btn {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 10px;
-      border-radius: 8px;
-      border: 0;
-      background: transparent;
+    .masthead-desc {
+      margin: 0;
+      font-size: 15px;
       color: var(--ink-2);
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: left;
-      text-decoration: none;
-      transition: background 0.14s ease, color 0.14s ease;
+      max-width: 560px;
     }
-    .side-btn:hover { background: var(--surface-2); color: var(--ink); }
-    .side-btn.active { background: var(--accent-soft); color: var(--accent); }
-    .side-btn-left {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--c-main, var(--accent));
-      flex-shrink: 0;
-    }
-    .side-count {
-      font-size: 11.5px;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-      flex-shrink: 0;
-    }
-    .side-sublist {
-      margin: 2px 0 8px 13px;
-      padding-left: 11px;
-      border-left: 1px solid var(--border);
+    .masthead-right {
       display: flex;
       flex-direction: column;
-      gap: 1px;
+      align-items: flex-end;
+      gap: 12px;
     }
-    .side-sublink {
-      font-size: 12.6px;
+    .colophon-stats {
+      font-family: var(--mono);
+      font-size: 12.5px;
       color: var(--muted);
-      text-decoration: none;
-      padding: 4px 8px;
-      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      transition: color 0.14s ease, background 0.14s ease;
     }
-    .side-sublink:hover { color: var(--ink); background: var(--surface-2); }
-
-    /* Mobile filter pills */
-    .mobile-tabs {
-      display: none;
+    .course-pills {
+      display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 22px;
+      justify-content: flex-end;
     }
-    .mtab {
-      background: var(--surface);
-      color: var(--ink-2);
-      border: 1px solid var(--border);
-      padding: 6px 13px;
+    .cpill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
       border-radius: 999px;
+      border: 1px solid var(--rule-strong);
+      background: transparent;
+      color: var(--ink-2);
       font-size: 13px;
       font-weight: 500;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+      transition: all 0.14s ease;
     }
-    .mtab.active {
+    .cpill:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+      background: var(--pill-bg);
+    }
+    .cpill.active {
       background: var(--ink);
       border-color: var(--ink);
       color: var(--bg);
     }
+    .cpill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--c-ink, var(--ink));
+    }
+    .cpill.active .cpill-dot { background: var(--bg); }
 
-    /* Course sections */
-    .course-section {
-      margin-bottom: 44px;
-      scroll-margin-top: 80px;
+    /* Swiss 2-column course block (Left: course identity + miniature hardbound book; Right: borderless journal index) */
+    .course-block {
+      padding: 46px 0 42px;
+      border-bottom: 1px solid var(--rule);
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 28px 56px;
+      align-items: start;
+      scroll-margin-top: 68px;
     }
-    .course-head {
+    .course-aside {
+      position: sticky;
+      top: 76px;
+    }
+    .course-index-line {
       display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 16px;
-    }
-    .course-head-left {
-      display: flex;
-      align-items: flex-start;
-      gap: 13px;
-      min-width: 0;
-    }
-    .course-mark {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: var(--c-soft);
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
       color: var(--c-ink);
-      border: 1px solid var(--c-line);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      margin-top: 2px;
+      letter-spacing: 0.04em;
     }
-    .course-title-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 3px;
+    .course-index-bar {
+      width: 22px;
+      height: 2px;
+      background: var(--c-ink);
     }
-    .course-head h2 {
-      margin: 0;
-      font-size: 20px;
+    .course-aside h2 {
+      margin: 0 0 8px;
+      font-family: var(--serif);
+      font-size: 22px;
       font-weight: 700;
+      line-height: 1.3;
       letter-spacing: -0.015em;
     }
-    .cat-tag {
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 1px 8px;
-      border-radius: 5px;
-      background: var(--c-soft);
-      color: var(--c-ink);
-    }
-    .course-summary {
-      margin: 0;
-      font-size: 13.8px;
+    .course-aside p {
+      margin: 0 0 22px;
+      font-size: 13.5px;
       color: var(--muted);
-      max-width: 660px;
-    }
-    .course-meta {
-      font-size: 12.5px;
-      color: var(--muted);
-      white-space: nowrap;
-      padding-top: 4px;
-      font-variant-numeric: tabular-nums;
+      line-height: 1.65;
     }
 
-    /* Featured card: crisp top color bar + quiet elevation */
-    .featured-card {
+    /* Tactile Stripe-Press-inspired miniature hardbound book artifact */
+    .book-stage {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .book-cover {
       position: relative;
-      overflow: hidden;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-top: 3px solid var(--c-main);
-      border-radius: var(--radius);
-      padding: 20px 22px 18px;
-      box-shadow: var(--shadow-md);
-      margin-bottom: 14px;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-      scroll-margin-top: 86px;
-    }
-    .featured-card:hover {
-      border-color: var(--c-line);
-      border-top-color: var(--c-main);
-      box-shadow: var(--shadow-lg);
-    }
-
-    /* Secondary cards grid */
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 18px 15px;
-      box-shadow: var(--shadow-sm);
+      width: 164px;
+      aspect-ratio: 1 / 1.35;
+      border-radius: 3px 8px 8px 3px;
+      background: linear-gradient(155deg, var(--c-cover) 0%, var(--c-cover-2) 100%);
+      color: #ffffff;
+      padding: 18px 13px 15px 21px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 14px;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-      scroll-margin-top: 86px;
+      text-align: left;
+      border: 0;
+      cursor: pointer;
+      box-shadow:
+        -2px 0 0 rgba(0, 0, 0, 0.25) inset,
+        8px 14px 26px -8px rgba(0, 0, 0, 0.28),
+        2px 4px 10px -2px rgba(0, 0, 0, 0.16);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+      overflow: hidden;
+      flex-shrink: 0;
     }
-    .card:hover {
-      border-color: var(--c-line);
-      box-shadow: var(--shadow-md);
+    .book-cover::before {
+      /* Realistic book-spine groove */
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 12px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.16) 0%, rgba(0,0,0,0.22) 68%, rgba(255,255,255,0.12) 100%);
     }
-    .card.flash, .featured-card.flash {
-      box-shadow: 0 0 0 3px var(--c-line), var(--shadow-md);
-      border-color: var(--c-main);
+    .book-cover::after {
+      /* Subtle editorial geometric watermark */
+      content: "";
+      position: absolute;
+      right: -28px;
+      bottom: -28px;
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 0 0 16px rgba(255, 255, 255, 0.04);
+      pointer-events: none;
+    }
+    .book-cover:hover {
+      transform: translateY(-4px) rotate(-0.8deg);
+      box-shadow:
+        -2px 0 0 rgba(0, 0, 0, 0.25) inset,
+        12px 20px 32px -10px rgba(0, 0, 0, 0.34),
+        3px 6px 12px -2px rgba(0, 0, 0, 0.18);
+    }
+    .book-kicker {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--c-accent);
+      opacity: 0.95;
+    }
+    .book-title {
+      font-family: var(--serif);
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.42;
+      letter-spacing: -0.01em;
+      margin-top: 8px;
+      color: #ffffff;
+    }
+    .book-foot {
+      position: relative;
+      z-index: 1;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: rgba(255, 255, 255, 0.82);
+    }
+    .book-caption {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .book-caption strong {
+      display: block;
+      color: var(--ink-2);
+      font-size: 13px;
+      margin-bottom: 3px;
     }
 
-    .card-top {
-      display: flex;
-      align-items: flex-start;
-      gap: 13px;
+    /* Right column: Borderless Swiss Editorial Index Table */
+    .index-list {
+      width: 100%;
     }
-    .doc-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 9px;
-      background: var(--dt-bg);
-      color: var(--dt-fg);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-    .card-body { flex: 1; min-width: 0; }
-    .card-title-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 5px;
-    }
-    .featured-card h3 {
-      margin: 0;
-      font-size: 17.5px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      line-height: 1.35;
-    }
-    .card h3 {
-      margin: 0;
-      font-size: 15.5px;
-      font-weight: 650;
-      line-height: 1.35;
-    }
-    .doc-kind {
+    .index-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 128px 136px;
+      gap: 16px;
+      padding: 0 12px 10px 14px;
+      border-bottom: 1.5px solid var(--rule-strong);
       font-size: 11.5px;
       font-weight: 600;
-      color: var(--c-ink);
-      background: var(--c-soft);
-      padding: 1px 7px;
-      border-radius: 5px;
-    }
-    .desc {
-      margin: 0;
       color: var(--muted);
-      font-size: 13.5px;
-      line-height: 1.6;
+      letter-spacing: 0.04em;
     }
-    .card-footer {
+    .index-header .col-spec { text-align: right; }
+    .index-header .col-act { text-align: right; }
+
+    .doc-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 128px 136px;
+      gap: 16px;
+      align-items: center;
+      padding: 17px 12px 17px 14px;
+      border-bottom: 1px solid var(--rule);
+      transition: background 0.14s ease;
+    }
+    .doc-row:hover {
+      background: var(--c-wash);
+    }
+    .doc-row.is-featured {
+      position: relative;
+    }
+    .doc-row.is-featured::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15px;
+      bottom: 15px;
+      width: 3px;
+      border-radius: 2px;
+      background: var(--c-ink);
+    }
+    .doc-main { min-width: 0; }
+    .doc-title-line {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding-top: 12px;
-      margin-top: 4px;
-      border-top: 1px solid var(--border);
-    }
-    .file-meta {
-      font-size: 12.5px;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      text-decoration: none;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: all 0.14s ease;
-    }
-    /* Solid course-color button reserved ONLY for featured cards */
-    .btn-featured {
-      background: var(--c-main);
-      color: #ffffff;
-    }
-    .btn-featured:hover { filter: brightness(1.08); }
-
-    /* Calm surface button for regular cards; lights up with course color on hover */
-    .btn-subtle {
-      background: var(--surface-2);
-      color: var(--ink);
-      border-color: var(--border);
-    }
-    .btn-subtle:hover {
-      background: var(--c-main);
-      border-color: var(--c-main);
-      color: #ffffff;
-    }
-    .btn-outline {
-      background: var(--surface);
-      color: var(--ink-2);
-      border-color: var(--border-strong);
-    }
-    .btn-outline:hover {
-      border-color: var(--c-main);
-      color: var(--c-ink);
-      background: var(--c-soft);
-    }
-    .btn-link {
-      background: transparent;
-      color: var(--muted);
-      padding: 6px 8px;
-      font-size: 12.5px;
-      font-weight: 500;
-    }
-    .btn-link:hover { color: var(--ink); background: var(--surface-2); }
-
-    /* Changelog */
-    .changelog-section {
-      scroll-margin-top: 80px;
-      margin-top: 10px;
-    }
-    .section-head {
-      display: flex;
       align-items: baseline;
-      justify-content: space-between;
-      margin-bottom: 14px;
-      gap: 12px;
+      gap: 8px;
+      margin-bottom: 4px;
     }
-    .section-head h2 {
+    .doc-title-btn {
+      background: none;
+      border: 0;
+      padding: 0;
       margin: 0;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 650;
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+      line-height: 1.35;
+      transition: color 0.14s ease;
+    }
+    .doc-row:hover .doc-title-btn { color: var(--c-ink); }
+    .doc-row.is-featured .doc-title-btn {
       font-size: 17px;
       font-weight: 700;
     }
-    .commit-note {
-      font-size: 12.5px;
+    .doc-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 4px;
+      color: var(--c-ink);
+      background: var(--c-soft);
+      white-space: nowrap;
+    }
+    .doc-desc {
+      margin: 0;
+      font-size: 13.3px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .doc-spec {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 12.2px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.5;
+    }
+    .doc-spec .pages {
+      display: block;
+      color: var(--ink-2);
+      font-weight: 600;
+    }
+    .doc-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 14px;
+      white-space: nowrap;
+    }
+    .act-link {
+      background: none;
+      border: 0;
+      padding: 2px 0;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-2);
+      text-decoration: none;
+      cursor: pointer;
+      border-bottom: 1px solid transparent;
+      transition: color 0.14s ease, border-color 0.14s ease;
+    }
+    .act-link:hover {
+      color: var(--ink);
+      border-bottom-color: var(--ink);
+    }
+    .act-link.primary {
+      color: var(--c-ink);
+    }
+    .act-link.primary:hover {
+      border-bottom-color: var(--c-ink);
+    }
+    .act-link.subtle {
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .act-link.subtle:hover {
+      color: var(--ink);
+      border-bottom-color: var(--rule-strong);
+    }
+
+    /* Aligned Swiss 2-column latest update section */
+    .updates-block {
+      padding: 36px 0 32px;
+      border-bottom: 1px solid var(--rule);
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 20px 56px;
+      align-items: start;
+    }
+    .updates-aside h2 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .updates-aside a {
+      font-size: 13px;
       color: var(--muted);
       text-decoration: none;
+      border-bottom: 1px solid var(--rule-strong);
     }
-    .commit-note:hover { color: var(--ink); }
-    .changelog {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px 22px;
-    }
-    .cl-item {
-      position: relative;
-      padding-left: 16px;
-      border-left: 2px solid var(--border);
-    }
-    .cl-item + .cl-item { margin-top: 18px; }
+    .updates-aside a:hover { color: var(--ink); border-bottom-color: var(--ink); }
     .cl-head {
-      font-weight: 650;
       font-size: 14px;
+      font-weight: 650;
       color: var(--ink);
-      margin-bottom: 5px;
+      margin: 0 0 8px;
     }
     .cl-list {
       margin: 0;
-      padding-left: 16px;
+      padding-left: 18px;
       color: var(--muted);
-      font-size: 13.3px;
+      font-size: 13.5px;
     }
-    .cl-list li { margin: 3px 0; }
+    .cl-list li { margin: 4px 0; }
 
     .empty-state {
+      padding: 48px 0;
       text-align: center;
-      padding: 40px 20px;
       color: var(--muted);
-      background: var(--surface);
-      border: 1px dashed var(--border-strong);
-      border-radius: var(--radius);
       font-size: 14px;
+      border-bottom: 1px solid var(--rule);
     }
 
     footer {
-      margin-top: 40px;
-      padding-top: 18px;
-      border-top: 1px solid var(--border);
+      padding-top: 22px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
       font-size: 12.8px;
       color: var(--muted);
     }
-    footer a { color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--border-strong); }
+    footer a {
+      color: var(--ink-2);
+      text-decoration: none;
+      border-bottom: 1px solid var(--rule-strong);
+    }
     footer a:hover { color: var(--ink); border-bottom-color: var(--ink); }
 
     /* Built-in Desktop PDF Reader Modal */
@@ -691,7 +608,7 @@
       position: fixed;
       inset: 0;
       z-index: 80;
-      background: rgba(12, 14, 20, 0.62);
+      background: rgba(15, 17, 21, 0.66);
       backdrop-filter: blur(5px);
       display: none;
       align-items: center;
@@ -700,12 +617,12 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal-panel {
-      width: min(1100px, 96vw);
-      height: min(90vh, 920px);
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: 14px;
-      box-shadow: var(--shadow-lg);
+      width: min(1120px, 96vw);
+      height: min(91vh, 940px);
+      background: var(--bg-elev);
+      border: 1px solid var(--rule-strong);
+      border-radius: 10px;
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.42);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -716,7 +633,7 @@
       justify-content: space-between;
       gap: 12px;
       padding: 11px 16px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--rule);
     }
     .modal-title-wrap { min-width: 0; }
     .modal-title {
@@ -726,15 +643,15 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .modal-meta { font-size: 12px; color: var(--muted); }
+    .modal-meta { font-family: var(--mono); font-size: 12px; color: var(--muted); }
     .modal-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .modal-frame { flex: 1; width: 100%; border: 0; background: var(--surface-2); }
+    .modal-frame { flex: 1; width: 100%; border: 0; background: var(--bg); }
 
     .toast {
       position: fixed;
       bottom: 24px;
       left: 50%;
-      transform: translateX(-50%) translateY(14px);
+      transform: translateX(-50%) translateY(12px);
       background: var(--ink);
       color: var(--bg);
       padding: 9px 16px;
@@ -748,23 +665,32 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    @media (max-width: 960px) {
-      .shell { grid-template-columns: minmax(0, 1fr); padding-top: 20px; }
-      aside.sidebar { display: none; }
-      .mobile-tabs { display: flex; }
-      .grid { grid-template-columns: minmax(0, 1fr); }
+    @media (max-width: 920px) {
+      .masthead { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+      .masthead-right { align-items: flex-start; }
+      .course-pills { justify-content: flex-start; }
+      .course-block, .updates-block { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+      .course-aside { position: static; }
+      .book-cover { width: 138px; padding: 14px 11px 12px 17px; }
+      .book-title { font-size: 12.8px; }
     }
     @media (max-width: 640px) {
-      .topbar-inner { padding: 0 14px; gap: 6px; }
-      .brand-en, .kbd, .hide-xs { display: none; }
-      .nav-search { max-width: none; }
-      .nav-search input { padding-right: 10px; }
-      .hero-inner { padding: 24px 16px 22px; }
-      .shell { padding: 18px 14px 52px; }
-      .course-head { flex-direction: column; gap: 6px; }
-      .featured-card { padding: 18px 15px 15px; }
-      .card { padding: 16px 15px 14px; }
-      .card-footer { flex-direction: column; align-items: flex-start; }
+      .topbar-inner, .page { padding-left: 16px; padding-right: 16px; }
+      .brand-en, .kbd, .hide-xs, .masthead-en { display: none; }
+      .nav-search { flex: 1 1 auto; max-width: none; }
+      .masthead { padding: 28px 0 22px; }
+      .course-block { padding: 32px 0 28px; }
+      .index-header { display: none; }
+      .doc-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        padding: 15px 0;
+      }
+      .doc-row.is-featured { padding-left: 12px; }
+      .doc-row.is-featured::before { top: 15px; bottom: 15px; }
+      .doc-spec { text-align: left; display: flex; gap: 8px; }
+      .doc-spec .pages { display: inline; }
+      .doc-actions { justify-content: flex-start; gap: 18px; }
     }
   </style>
   <script>
@@ -776,7 +702,7 @@
   </script>
 </head>
 <body>
-  <div class="spectrum-bar" aria-hidden="true"></div>
+  <div class="top-rule" aria-hidden="true"></div>
 
   <nav class="topbar">
     <div class="topbar-inner">
@@ -787,14 +713,14 @@
       <div class="nav-right">
         <div class="nav-search">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="search-input" type="search" placeholder="搜索课程或关键词…" aria-label="搜索课程或资料" />
+          <input id="search-input" type="search" placeholder="检索课程或资料…" aria-label="检索课程或资料" />
           <span class="kbd">/</span>
         </div>
-        <button class="nav-btn" id="copy-link-btn" type="button" title="复制链接">
+        <button class="nav-btn" id="copy-link-btn" type="button" title="复制页面链接">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-          <span class="hide-xs">复制链接</span>
+          <span class="hide-xs">分享</span>
         </button>
-        <button class="nav-btn square" id="theme-toggle" type="button" title="切换明暗主题" aria-label="切换浅色或深色主题"></button>
+        <button class="nav-btn square" id="theme-toggle" type="button" title="切换浅色 / 深色模式" aria-label="切换浅色或深色模式"></button>
         <a class="nav-btn square" id="repo-link" href="https://github.com/Can1017/course-notes" target="_blank" rel="noopener" title="GitHub">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.17 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.24 2.87.12 3.17.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.49 5.92.43.37.82 1.1.82 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>
         </a>
@@ -802,39 +728,35 @@
     </div>
   </nav>
 
-  <header class="hero-band" id="top">
-    <div class="hero-inner">
-      <div class="hero-title-row">
-        <h1 id="site-title">课程笔记</h1>
-        <span class="hero-sub-en" id="site-subtitle">Course Notes</span>
+  <div class="page" id="top">
+    <header class="masthead">
+      <div>
+        <h1><span id="site-title">课程笔记</span><span class="masthead-en" id="site-subtitle">Course Notes</span></h1>
+        <p class="masthead-desc" id="site-desc">整理自用的课程讲义、作业解析与专题汇编，按课程归档，方便随时查阅与下载。</p>
       </div>
-      <p class="hero-desc" id="site-desc">整理自用的课程讲义、作业解析与专题汇编，按课程归档，方便随时查阅与下载。</p>
-      <div class="hero-meta" id="hero-meta">正在加载目录…</div>
-    </div>
-  </header>
+      <div class="masthead-right">
+        <div class="colophon-stats" id="colophon-stats">正在加载目录…</div>
+        <div class="course-pills" id="course-pills"></div>
+      </div>
+    </header>
 
-  <div class="shell">
-    <aside class="sidebar" id="sidebar" aria-label="课程目录"></aside>
+    <main id="courses-container"></main>
 
-    <main>
-      <div class="mobile-tabs" id="mobile-tabs"></div>
-      <div id="courses-container"></div>
+    <section class="updates-block" id="changelog">
+      <div class="updates-aside">
+        <h2>最近更新</h2>
+        <a id="changelog-all-link" href="https://github.com/Can1017/course-notes/blob/main/CHANGELOG.md" target="_blank" rel="noopener">查看全部记录 →</a>
+      </div>
+      <div id="changelog-container"></div>
+    </section>
 
-      <section class="changelog-section" id="changelog">
-        <div class="section-head">
-          <h2>最近更新</h2>
-          <a class="commit-note" id="changelog-all-link" href="https://github.com/Can1017/course-notes/blob/main/CHANGELOG.md" target="_blank" rel="noopener">查看全部记录 →</a>
-        </div>
-        <div class="changelog" id="changelog-container"></div>
-      </section>
-
-      <footer>
-        <span>排版基于 <a href="https://github.com/Can1017/cn-doc-typeset" target="_blank" rel="noopener">cn-doc-typeset</a></span>
-        <span><a id="issue-link" href="https://github.com/Can1017/course-notes/issues" target="_blank" rel="noopener">勘误反馈</a></span>
-      </footer>
-    </main>
+    <footer>
+      <span>排版基于 <a href="https://github.com/Can1017/cn-doc-typeset" target="_blank" rel="noopener">cn-doc-typeset</a></span>
+      <span><a id="issue-link" href="https://github.com/Can1017/course-notes/issues" target="_blank" rel="noopener">勘误与反馈</a></span>
+    </footer>
   </div>
 
+  <!-- Built-in Desktop PDF Reader Modal -->
   <div class="modal-backdrop" id="pdf-modal" role="dialog" aria-modal="true" aria-labelledby="modal-doc-title">
     <div class="modal-panel">
       <div class="modal-bar">
@@ -857,15 +779,7 @@
   <script>
     let STATE = { manifest: null, activeCourse: "all", query: "" };
 
-    const ICONS = {
-      graph: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
-      book: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
-      handbook: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>`,
-      notes: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>`,
-      homework: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`,
-      exam: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M8 14h8"/><path d="M8 18h5"/></svg>`,
-      cheatsheet: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
-      compilation: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`,
+    const THEME_ICONS = {
       sun: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`,
       moon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`
     };
@@ -878,7 +792,7 @@
 
     function syncThemeIcon() {
       const dark = document.documentElement.getAttribute("data-theme") === "dark";
-      document.getElementById("theme-toggle").innerHTML = dark ? ICONS.sun : ICONS.moon;
+      document.getElementById("theme-toggle").innerHTML = dark ? THEME_ICONS.sun : THEME_ICONS.moon;
     }
 
     document.getElementById("theme-toggle").addEventListener("click", () => {
@@ -916,77 +830,13 @@
       if (e.target.id === "pdf-modal") closePreview();
     });
 
-    function renderDocCard(doc, isFeatured) {
-      const dt = doc.docType || (isFeatured ? "handbook" : "notes");
-      const iconSvg = ICONS[dt] || ICONS.notes;
-      const meta = [doc.pages ? `${doc.pages} 页` : "", doc.sizeText, doc.note].filter(Boolean).join(" · ");
-      const sourceBtn = doc.sourceUrl
-        ? `<a class="btn btn-link" href="${esc(doc.sourceUrl)}" target="_blank" rel="noopener">源码</a>`
-        : "";
-      const previewCls = isFeatured ? "btn btn-featured" : "btn btn-subtle";
-      const cls = isFeatured ? "featured-card" : "card";
-      return `
-        <article class="${cls} dt-${esc(dt)}" id="doc-${esc(doc.id)}">
-          <div class="card-top">
-            <span class="doc-icon" aria-hidden="true">${iconSvg}</span>
-            <div class="card-body">
-              <div class="card-title-row">
-                <h3>${esc(doc.title)}</h3>
-                ${doc.badge ? `<span class="doc-kind">${esc(doc.badge)}</span>` : ""}
-              </div>
-              <p class="desc">${esc(doc.subtitle)}</p>
-            </div>
-          </div>
-          <div class="card-footer">
-            <span class="file-meta">${esc(meta)}</span>
-            <div class="actions">
-              <button class="${previewCls}" type="button" data-preview-id="${esc(doc.id)}">在线阅读</button>
-              <a class="btn btn-outline" href="${esc(doc.pdfUrl)}" download="${esc(doc.downloadName)}">下载 PDF</a>
-              ${sourceBtn}
-            </div>
-          </div>
-        </article>
-      `;
-    }
-
-    function renderNavigation() {
+    function renderPills() {
       const courses = STATE.manifest?.courses || [];
-      const totalDocs = courses.reduce((a, c) => a + (c.docCount || 0), 0);
-
-      const sideCourses = courses.map(c => {
-        const sublinks = (c.docs || []).map(d => `
-          <a class="side-sublink" href="#doc-${esc(d.id)}" data-jump-course="${esc(c.id)}" data-jump-doc="${esc(d.id)}">${esc(d.title.replace(/^.*?·\s*/, ""))}</a>
-        `).join("");
-        return `
-          <div class="theme-${esc(c.theme || "indigo")}">
-            <button class="side-btn ${STATE.activeCourse === c.id ? "active" : ""}" data-course="${esc(c.id)}" type="button">
-              <span class="side-btn-left"><span class="dot"></span><span>${esc(c.name)}</span></span>
-              <span class="side-count">${c.docCount}</span>
-            </button>
-            <div class="side-sublist">${sublinks}</div>
-          </div>
-        `;
-      }).join("");
-
-      document.getElementById("sidebar").innerHTML = `
-        <div class="side-group">
-          <div class="side-label">目录</div>
-          <button class="side-btn ${STATE.activeCourse === "all" ? "active" : ""}" data-course="all" type="button">
-            <span class="side-btn-left"><span>全部课程</span></span>
-            <span class="side-count">${totalDocs}</span>
-          </button>
-          ${sideCourses}
-        </div>
-        <div class="side-group">
-          <a class="side-btn" href="#changelog"><span class="side-btn-left"><span>更新记录</span></span></a>
-        </div>
-      `;
-
-      document.getElementById("mobile-tabs").innerHTML = [
-        `<button class="mtab ${STATE.activeCourse === "all" ? "active" : ""}" data-course="all" type="button">全部课程</button>`,
+      document.getElementById("course-pills").innerHTML = [
+        `<button class="cpill ${STATE.activeCourse === "all" ? "active" : ""}" data-course="all" type="button">全部课程</button>`,
         ...courses.map(c => `
-          <button class="mtab theme-${esc(c.theme || "indigo")} ${STATE.activeCourse === c.id ? "active" : ""}" data-course="${esc(c.id)}" type="button">
-            <span class="dot"></span><span>${esc(c.name)}</span>
+          <button class="cpill theme-${esc(c.theme || "indigo")} ${STATE.activeCourse === c.id ? "active" : ""}" data-course="${esc(c.id)}" type="button">
+            <span class="cpill-dot"></span><span>${esc(c.name)}</span>
           </button>
         `)
       ].join("");
@@ -994,36 +844,10 @@
       document.querySelectorAll("[data-course]").forEach(btn => {
         btn.addEventListener("click", () => {
           STATE.activeCourse = btn.dataset.course;
-          renderNavigation();
+          renderPills();
           renderCourses();
         });
       });
-
-      document.querySelectorAll("[data-jump-doc]").forEach(link => {
-        link.addEventListener("click", e => {
-          const cid = link.dataset.jumpCourse;
-          const did = link.dataset.jumpDoc;
-          if (STATE.activeCourse !== "all" && STATE.activeCourse !== cid) {
-            e.preventDefault();
-            STATE.activeCourse = cid;
-            renderNavigation();
-            renderCourses();
-            setTimeout(() => highlightDoc(did), 30);
-          } else {
-            highlightDoc(did);
-          }
-        });
-      });
-    }
-
-    function highlightDoc(docId) {
-      const el = document.getElementById("doc-" + docId);
-      if (!el) return;
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-      el.classList.remove("flash");
-      void el.offsetWidth;
-      el.classList.add("flash");
-      setTimeout(() => el.classList.remove("flash"), 1400);
     }
 
     function matchesQuery(course, doc, q) {
@@ -1036,46 +860,91 @@
 
     function renderCourses() {
       const q = STATE.query.trim().toLowerCase();
-      const courses = (STATE.manifest?.courses || []).filter(
-        c => STATE.activeCourse === "all" || c.id === STATE.activeCourse
-      );
-
+      const allCourses = STATE.manifest?.courses || [];
       const docIndex = {};
-      const sections = [];
-      for (const course of courses) {
+      const blocks = [];
+
+      allCourses.forEach((course, idx) => {
+        if (STATE.activeCourse !== "all" && STATE.activeCourse !== course.id) return;
         const docs = (course.docs || []).filter(d => matchesQuery(course, d, q));
-        if (docs.length === 0) continue;
+        if (docs.length === 0) return;
         docs.forEach(d => { docIndex[d.id] = d; });
 
-        const featured = docs.filter(d => d.featured);
-        const normals = docs.filter(d => !d.featured);
+        const primaryDoc = docs.find(d => d.featured) || docs[0];
+        const num = String(idx + 1).padStart(2, "0");
         const themeCls = `theme-${course.theme || "indigo"}`;
-        const emblem = ICONS[course.icon] || ICONS.book;
+        const shortBookTitle = primaryDoc.title.includes("·")
+          ? primaryDoc.title.split("·").map(s => s.trim()).join("<br>")
+          : esc(primaryDoc.title);
 
-        sections.push(`
-          <section class="course-section ${themeCls}" id="course-${esc(course.id)}">
-            <div class="course-head">
-              <div class="course-head-left">
-                <div class="course-mark" aria-hidden="true">${emblem}</div>
-                <div>
-                  <div class="course-title-row">
-                    <h2>${esc(course.name)}</h2>
-                    ${course.category ? `<span class="cat-tag">${esc(course.category)}</span>` : ""}
+        const rowsHtml = docs.map(doc => {
+          const sourceLink = doc.sourceUrl
+            ? `<a class="act-link subtle" href="${esc(doc.sourceUrl)}" target="_blank" rel="noopener">源码</a>`
+            : "";
+          return `
+            <div class="doc-row ${doc.featured ? "is-featured" : ""}">
+              <div class="doc-main">
+                <div class="doc-title-line">
+                  <button class="doc-title-btn" type="button" data-preview-id="${esc(doc.id)}">${esc(doc.title)}</button>
+                  ${doc.badge ? `<span class="doc-tag">${esc(doc.badge)}</span>` : ""}
+                </div>
+                <p class="doc-desc">${esc(doc.subtitle)}</p>
+              </div>
+              <div class="doc-spec">
+                <span class="pages">${doc.pages ? `${doc.pages} 页` : "PDF"}</span>
+                <span>${esc(doc.sizeText)}</span>
+              </div>
+              <div class="doc-actions">
+                <button class="act-link primary" type="button" data-preview-id="${esc(doc.id)}">阅读</button>
+                <a class="act-link" href="${esc(doc.pdfUrl)}" download="${esc(doc.downloadName)}">下载</a>
+                ${sourceLink}
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        blocks.push(`
+          <section class="course-block ${themeCls}" id="course-${esc(course.id)}">
+            <div class="course-aside">
+              <div class="course-index-line">
+                <span>${num}</span>
+                <span class="course-index-bar" aria-hidden="true"></span>
+                <span>${esc(course.category || "课程")}</span>
+              </div>
+              <h2>${esc(course.name)}</h2>
+              <p>${esc(course.summary)}</p>
+              <div class="book-stage">
+                <button class="book-cover" type="button" data-preview-id="${esc(primaryDoc.id)}" title="点击在线阅读《${esc(primaryDoc.title)}》">
+                  <div>
+                    <div class="book-kicker">${esc(primaryDoc.badge || "EDITION")}</div>
+                    <div class="book-title">${shortBookTitle}</div>
                   </div>
-                  <p class="course-summary">${esc(course.summary)}</p>
+                  <div class="book-foot">
+                    <span>${primaryDoc.pages ? `${primaryDoc.pages}P` : "PDF"}</span>
+                    <span>${esc(primaryDoc.sizeText)}</span>
+                  </div>
+                </button>
+                <div class="book-caption">
+                  <strong>点击封面直读</strong>
+                  <span>共 ${docs.length} 份资料<br>累计 ${course.totalPages || 0} 页</span>
                 </div>
               </div>
-              <span class="course-meta">${docs.length} 份 · ${course.totalPages || 0} 页</span>
             </div>
-            ${featured.map(d => renderDocCard(d, true)).join("")}
-            ${normals.length ? `<div class="grid">${normals.map(d => renderDocCard(d, false)).join("")}</div>` : ""}
+            <div class="index-list">
+              <div class="index-header">
+                <span>文档与内容说明</span>
+                <span class="col-spec">页数 / 体积</span>
+                <span class="col-act">操作</span>
+              </div>
+              ${rowsHtml}
+            </div>
           </section>
         `);
-      }
+      });
 
       const container = document.getElementById("courses-container");
-      container.innerHTML = sections.length
-        ? sections.join("")
+      container.innerHTML = blocks.length
+        ? blocks.join("")
         : `<div class="empty-state">没有找到匹配“${esc(STATE.query)}”的内容。</div>`;
 
       container.querySelectorAll("[data-preview-id]").forEach(btn => {
@@ -1108,28 +977,18 @@
         }
 
         const st = data.stats || {};
-        const shortTime = (data.updatedAt || "").replace(" (UTC+8)", "");
-        document.getElementById("hero-meta").innerHTML = `
-          <span>${esc(st.courseCount || 0)} 门课程</span>
-          <span class="meta-sep">·</span>
-          <span>${esc(st.docCount || 0)} 份资料</span>
-          <span class="meta-sep">·</span>
-          <span>共 ${esc(st.totalPages || 0)} 页</span>
-          <span class="meta-sep">·</span>
-          <span>更新于 ${esc(shortTime || "刚刚")}</span>
-        `;
+        const dateOnly = (data.updatedAt || "").split(" ")[0].replaceAll("-", ".");
+        document.getElementById("colophon-stats").textContent =
+          `${String(st.courseCount || 0).padStart(2, "0")} 门课程  /  ${String(st.docCount || 0).padStart(2, "0")} 份资料  /  ${st.totalPages || 0} 页  /  ${dateOnly}`;
 
-        renderNavigation();
+        renderPills();
         renderCourses();
 
         const latestCl = (data.changelog || []).slice(0, 1);
-        const cl = latestCl.map(item => `
-          <div class="cl-item">
-            <div class="cl-head">${esc(item.heading)}</div>
-            <ul class="cl-list">${(item.items || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-          </div>
-        `).join("");
-        document.getElementById("changelog-container").innerHTML = cl || "<p class='desc'>暂无更新记录。</p>";
+        document.getElementById("changelog-container").innerHTML = latestCl.map(item => `
+          <div class="cl-head">${esc(item.heading)}</div>
+          <ul class="cl-list">${(item.items || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+        `).join("") || "<p class='doc-desc'>暂无更新记录。</p>";
       } catch (err) {
         document.getElementById("courses-container").innerHTML =
           `<div class="empty-state">目录加载失败，请刷新重试（${esc(err.message)}）。</div>`;
