@@ -65,6 +65,8 @@ jobs:
 
       - name: Setup uv and Python toolchain
         uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: false
 
       - name: Prepare Python dependencies
         run: |
