@@ -493,11 +493,20 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str, skill_dir: p
     pdfs_dir = dist_dir / "pdfs"
     pdfs_dir.mkdir(parents=True, exist_ok=True)
 
-    # Copy all static frontend files from web/ (index.html, styles.css, app.js)
+    # Copy all static frontend files from web/ and cache-bust styles.css / app.js with content hashes
     web_dir = ROOT / "web"
+    asset_hashes: dict[str, str] = {}
     for item in web_dir.iterdir():
         if item.is_file() and not item.name.startswith("."):
-            shutil.copy2(item, dist_dir / item.name)
+            if item.name != "index.html":
+                shutil.copy2(item, dist_dir / item.name)
+                if item.suffix in (".css", ".js"):
+                    asset_hashes[item.name] = hashlib.sha256(item.read_bytes()).hexdigest()[:8]
+    index_html = (web_dir / "index.html").read_text(encoding="utf-8")
+    for fname, h in asset_hashes.items():
+        index_html = index_html.replace(f'href="{fname}"', f'href="{fname}?v={h}"')
+        index_html = index_html.replace(f'src="{fname}"', f'src="{fname}?v={h}"')
+    (dist_dir / "index.html").write_text(index_html, encoding="utf-8")
     (dist_dir / ".nojekyll").write_text("", encoding="utf-8")
     copy_vendor_assets(dist_dir)
 

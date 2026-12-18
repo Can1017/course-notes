@@ -1409,9 +1409,12 @@ async function init() {
   document.getElementById("hero-title").textContent = DATA.site.title;
   document.getElementById("hero-en").textContent = DATA.site.subtitle;
   document.getElementById("hero-desc").textContent = DATA.site.description;
-  document.getElementById("repo-link").href = DATA.site.repoUrl;
-  document.getElementById("footer-changelog").href = `${DATA.site.repoUrl}/blob/main/CHANGELOG.md`;
-  document.getElementById("footer-issue").href = `${DATA.site.repoUrl}/issues`;
+  const repoEl = document.getElementById("repo-link");
+  if (repoEl) repoEl.href = DATA.site.repoUrl;
+  const clEl = document.getElementById("footer-changelog");
+  if (clEl) clEl.href = `${DATA.site.repoUrl}/blob/main/CHANGELOG.md`;
+  const issEl = document.getElementById("footer-issue");
+  if (issEl) issEl.href = `${DATA.site.repoUrl}/issues`;
 
   const dateOnly = (DATA.updatedAt || "").split(" ")[0].replace(/-/g, ".");
   document.getElementById("colophon-stats").innerHTML = `
