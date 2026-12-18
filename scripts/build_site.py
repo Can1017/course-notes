@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import html as html_lib
 import json
 import os
@@ -149,6 +150,8 @@ def rebuild_markdown_docs(config: dict, skill_dir: pathlib.Path, python_cmd: lis
                 continue
             md_path = ROOT / doc["md"]
             cmd = python_cmd + [str(build_script), str(md_path), "--format", "pdf"]
+            if doc.get("balance"):
+                cmd.append("--balance")
             print(f"[build] {' '.join(cmd)}")
             subprocess.run(cmd, check=True, cwd=str(skill_dir))
             pdf_path = ROOT / doc["pdf"]
@@ -195,14 +198,67 @@ def preprocess_md_for_web(md_text: str) -> str:
     return "".join(out)
 
 
+def _html_to_plain_excerpt(fragment: str, max_len: int = 180) -> str:
+    """Strip HTML tags & noisy LaTeX commands to produce a clean search snippet."""
+    # Remove code blocks / tables heavy noise gently, keep text readable
+    text = re.sub(r"<span class=\"callout-label\">.*?</span>", "", fragment, flags=re.S)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = html_lib.unescape(text)
+    for tex, rep in (
+        (r"\text{", ""), (r"\mathrm{", ""), (r"\mathbf{", ""),
+        (r"\log", "log"), (r"\times", "×"), (r"\le", "≤"), (r"\ge", "≥"),
+        (r"\to", "→"), (r"\in", "∈"), (r"\cap", "∩"), (r"\cup", "∪"),
+        (r"\Theta", "Θ"), (r"\Omega", "Ω"), (r"\cdot", "·"),
+    ):
+        text = text.replace(tex, rep)
+    text = re.sub(r"\\[a-zA-Z]+", " ", text)
+    text = re.sub(r"[{}$]", "", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    if len(text) > max_len:
+        return text[:max_len].rstrip() + "…"
+    return text
+
+
+def wrap_exam_answers_collapsible(html_body: str, doc_type: str) -> str:
+    """Wrap the reference-answer section of exam/handbook HTML in a collapsed <details> for self-testing."""
+    if doc_type not in ("exam", "handbook"):
+        return html_body
+    pat = re.compile(
+        r'(<h1\b[^>]*>[^<]*(?:参考答案与评分采分点|模拟预测卷解析)[^<]*</h1>)',
+        flags=re.S,
+    )
+    m = pat.search(html_body)
+    if not m:
+        return html_body
+    start = m.start()
+    before = html_body[:start]
+    answers_html = html_body[start:]
+    wrapped = (
+        '<details class="exam-answers" id="exam-answers">\n'
+        '  <summary class="exam-answers-summary">\n'
+        '    <span class="exam-answers-title">参考答案与评分采分点</span>\n'
+        '    <span class="exam-answers-badge">'
+        '<span class="ea-closed">自测默认折叠 · 点击展开</span>'
+        '<span class="ea-open">已展开 · 点击收起</span>'
+        '</span>\n'
+        '  </summary>\n'
+        '  <div class="exam-answers-body">\n'
+        f'{answers_html}\n'
+        '  </div>\n'
+        '</details>'
+    )
+    return before + wrapped
+
+
 def compile_markdown_to_web_html(
     md_path: pathlib.Path,
     course_id: str,
     doc_id: str,
+    doc_type: str,
     dist_dir: pathlib.Path,
     pandoc_bin: str,
-) -> tuple[str, list[dict]]:
-    """Compile Markdown to clean HTML fragment with Scheme-D callouts, local assets, and TOC."""
+) -> tuple[str, list[dict], list[dict]]:
+    """Compile Markdown to clean HTML fragment with Scheme-D callouts, deduplicated assets, TOC & search sections."""
     md_src = preprocess_md_for_web(md_path.read_text(encoding="utf-8"))
     proc = subprocess.run(
         [
@@ -220,6 +276,7 @@ def compile_markdown_to_web_html(
     html_body = proc.stdout
 
     # Copy any local figure images referenced in HTML into dist/articles/<course_id>/assets/
+    # Deduplicate across docs (e.g. core-notes / homework / mock-exam / full-handbook) by content SHA-256
     assets_dir = dist_dir / "articles" / course_id / "assets"
     md_dir = md_path.parent
 
@@ -232,8 +289,8 @@ def compile_markdown_to_web_html(
         if not src_file.is_file():
             return match.group(0)
         assets_dir.mkdir(parents=True, exist_ok=True)
-        # Keep unique filename avoiding collisions across subdirs
-        rel_key = f"{doc_id}_{src_file.name}"
+        digest = hashlib.sha256(src_file.read_bytes()).hexdigest()[:10]
+        rel_key = f"{digest}_{src_file.name}"
         dst_file = assets_dir / rel_key
         if not dst_file.exists():
             shutil.copy2(src_file, dst_file)
@@ -269,11 +326,29 @@ def compile_markdown_to_web_html(
 
     html_body = re.sub(r"<h([1-3])([^>]*)>([\s\S]*?)</h\1>", _index_heading, html_body)
 
+    # Extract section snippets for chapter-level search index before wrapping <details>
+    sections: list[dict] = []
+    heading_spans = list(re.finditer(r'<h([1-3])[^>]*\bid="(sec-\d+)"[^>]*>([\s\S]*?)</h\1>', html_body))
+    for idx, hm in enumerate(heading_spans):
+        lvl = int(hm.group(1))
+        hid = hm.group(2)
+        title_plain = html_lib.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", hm.group(3)))).strip()
+        for tex, rep in ((r"\log", "log"), (r"\times", "×"), (r"\le", "≤"), (r"\ge", "≥"), (r"\to", "→")):
+            title_plain = title_plain.replace(tex, rep)
+        body_start = hm.end()
+        body_end = heading_spans[idx + 1].start() if idx + 1 < len(heading_spans) else len(html_body)
+        snippet = _html_to_plain_excerpt(html_body[body_start:body_end], max_len=200)
+        if title_plain:
+            sections.append({"id": hid, "level": lvl, "title": title_plain, "snippet": snippet})
+
+    # Wrap reference answers for mock exam / handbook into collapsible self-test block
+    html_body = wrap_exam_answers_collapsible(html_body, doc_type)
+
     out_file = dist_dir / "articles" / course_id / f"{doc_id}.html"
     out_file.parent.mkdir(parents=True, exist_ok=True)
     out_file.write_text(html_body, encoding="utf-8")
     os.chmod(out_file, 0o644)
-    return f"articles/{course_id}/{doc_id}.html", toc
+    return f"articles/{course_id}/{doc_id}.html", toc, sections
 
 
 def copy_vendor_assets(dist_dir: pathlib.Path) -> None:
@@ -373,6 +448,7 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
     total_pages = 0
     total_articles = 0
     out_courses = []
+    search_index: list[dict] = []
 
     for course in config.get("courses", []):
         out_docs = []
@@ -413,12 +489,40 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
                 md_path = ROOT / doc["md"]
                 entry["sourceUrl"] = f"{repo_url}/blob/main/{doc['md']}"
                 if md_path.is_file():
-                    html_url, toc = compile_markdown_to_web_html(
-                        md_path, course["id"], doc["id"], dist_dir, pandoc_bin
+                    html_url, toc, sections = compile_markdown_to_web_html(
+                        md_path, course["id"], doc["id"], entry["docType"], dist_dir, pandoc_bin
                     )
                     entry["htmlUrl"] = html_url
                     entry["toc"] = toc
                     total_articles += 1
+                    # Index chapters for global instant search (skip compendium duplicates; index handbook as 1 doc entry)
+                    if entry["docType"] == "handbook":
+                        search_index.append({
+                            "courseId": course["id"],
+                            "courseName": course["name"],
+                            "courseTheme": course.get("theme", "indigo"),
+                            "docId": doc["id"],
+                            "docTitle": doc["title"],
+                            "docBadge": doc.get("badge", ""),
+                            "sectionId": "",
+                            "level": 0,
+                            "title": doc["title"],
+                            "snippet": doc.get("subtitle", ""),
+                        })
+                    else:
+                        for sec in sections:
+                            search_index.append({
+                                "courseId": course["id"],
+                                "courseName": course["name"],
+                                "courseTheme": course.get("theme", "indigo"),
+                                "docId": doc["id"],
+                                "docTitle": doc["title"],
+                                "docBadge": doc.get("badge", ""),
+                                "sectionId": sec["id"],
+                                "level": sec["level"],
+                                "title": sec["title"],
+                                "snippet": sec["snippet"],
+                            })
             out_docs.append(entry)
 
         out_courses.append(
@@ -452,9 +556,13 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
     (dist_dir / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
     )
+    (dist_dir / "search_index.json").write_text(
+        json.dumps(search_index, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+    )
     print(
         f"[dist] Built static portal in {dist_dir} "
-        f"({len(out_courses)} courses, {total_docs} PDFs, {total_articles} web articles, {total_pages} pages)"
+        f"({len(out_courses)} courses, {total_docs} PDFs, {total_articles} web articles, "
+        f"{len(search_index)} search sections, {total_pages} pages)"
     )
 
 
@@ -482,7 +590,7 @@ def main() -> None:
     config = json.loads((ROOT / "courses.json").read_text(encoding="utf-8"))
 
     if args.rebuild_pdfs:
-        py_cmd = [args.python_bin] if args.python_bin else ["uv", "run", "--with", "typst", "python3"]
+        py_cmd = [args.python_bin] if args.python_bin else ["uv", "run", "--with", "typst", "--with", "pymupdf", "python3"]
         rebuild_markdown_docs(config, pathlib.Path(args.skill_dir), py_cmd)
 
     build_dist(config, pathlib.Path(args.dist), args.repo_url.rstrip("/"))

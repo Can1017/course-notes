@@ -176,12 +176,16 @@
       flex: 1 1 auto;
       justify-content: flex-end;
     }
+    .nav-search-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 268px;
+    }
     .nav-search {
       display: flex;
       align-items: center;
       gap: 7px;
       width: 100%;
-      max-width: 240px;
       padding: 0 4px 0 2px;
       height: 32px;
       border-bottom: 1px solid var(--rule-strong);
@@ -206,6 +210,95 @@
       color: var(--muted);
       padding: 0 4px;
       opacity: 0.75;
+    }
+
+    /* Chapter-level instant search dropdown */
+    .search-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: min(460px, calc(100vw - 24px));
+      max-height: min(68vh, 460px);
+      overflow-y: auto;
+      background: var(--bg-elev);
+      border: 1px solid var(--rule-strong);
+      border-radius: 8px;
+      box-shadow: 0 18px 40px -14px rgba(15, 18, 26, 0.24), 0 4px 12px rgba(15, 18, 26, 0.08);
+      z-index: 60;
+      padding: 6px;
+    }
+    .search-dropdown[hidden] { display: none; }
+    .sd-head {
+      padding: 6px 10px 7px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .sd-item {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      text-align: left;
+      padding: 9px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: block;
+      transition: background 0.12s ease;
+    }
+    .sd-item:hover,
+    .sd-item.active {
+      background: var(--pill-bg);
+    }
+    .sd-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .sd-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--c-ink, var(--ink));
+      flex-shrink: 0;
+    }
+    .sd-title {
+      font-size: 13.5px;
+      font-weight: 650;
+      color: var(--ink);
+      line-height: 1.4;
+      margin-bottom: 2px;
+    }
+    .sd-snippet {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .sd-item mark {
+      background: var(--c-soft, rgba(29, 58, 122, 0.14));
+      color: var(--c-ink, var(--ink));
+      padding: 0 2px;
+      border-radius: 2px;
+      font-weight: 600;
+    }
+    .sd-empty {
+      padding: 18px 12px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
     }
     .nav-btn {
       display: inline-flex;
@@ -1162,6 +1255,76 @@
       padding: 6px 0;
     }
 
+    /* Section jump flash highlight */
+    .prose .sec-flash {
+      background: var(--r-soft, rgba(29, 58, 122, 0.12));
+      border-radius: 4px;
+      transition: background 1.4s ease;
+    }
+
+    /* Self-test collapsible reference answers (exam & compendium) */
+    .prose details.exam-answers {
+      margin: 2.2em 0 1em;
+      border-radius: 7px;
+      border: 1px solid var(--rule-strong);
+      background: var(--bg-elev);
+      overflow: hidden;
+    }
+    .prose summary.exam-answers-summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 15px 18px;
+      background: var(--r-wash, var(--pill-bg));
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+    .prose summary.exam-answers-summary::-webkit-details-marker { display: none; }
+    .prose summary.exam-answers-summary:hover { background: var(--r-soft, var(--pill-bg)); }
+    .prose .exam-answers-title {
+      font-family: var(--serif);
+      font-size: 1.08em;
+      font-weight: 700;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .prose .exam-answers-title::before {
+      content: "▸";
+      font-family: var(--sans);
+      font-size: 0.9em;
+      color: var(--r-ink, var(--ink));
+      transition: transform 0.18s ease;
+      display: inline-block;
+    }
+    .prose details.exam-answers[open] .exam-answers-title::before {
+      transform: rotate(90deg);
+    }
+    .prose .exam-answers-badge {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--r-ink, var(--ink));
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--rule);
+    }
+    .prose details.exam-answers:not([open]) .ea-open { display: none; }
+    .prose details.exam-answers[open] .ea-closed { display: none; }
+    .prose .exam-answers-body {
+      padding: 20px 22px 8px;
+      border-top: 1px solid var(--rule);
+    }
+    .prose .exam-answers-body > h1:first-child {
+      margin-top: 0;
+    }
+
     .article-pager {
       margin-top: 48px;
       padding-top: 22px;
@@ -1346,10 +1509,68 @@
       max-width: 100%;
       height: auto;
     }
+    /* PDF.js v4 TextLayer: pixel-aligned selectable text overlay */
+    .pdf-sheet .textLayer {
+      position: absolute;
+      inset: 0;
+      overflow: clip;
+      opacity: 1;
+      line-height: 1;
+      text-align: initial;
+      -webkit-text-size-adjust: none;
+      text-size-adjust: none;
+      transform-origin: 0 0;
+      z-index: 2;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .pdf-sheet .textLayer :is(span, br) {
+      color: transparent;
+      position: absolute;
+      white-space: pre;
+      cursor: text;
+      transform-origin: 0% 0%;
+    }
+    .pdf-sheet .textLayer ::selection {
+      background: rgba(37, 99, 235, 0.26);
+      color: transparent;
+    }
+    .pdf-sheet .textLayer .endOfContent {
+      display: block;
+      position: absolute;
+      inset: 100% 0 0;
+      z-index: -1;
+      cursor: default;
+      user-select: none;
+    }
+    /* PDF.js Link Annotation Layer: clickable internal bookmarks & external LeetCode links */
+    .pdf-sheet .pdf-annot-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .pdf-sheet .pdf-link-annot {
+      position: absolute;
+      display: block;
+      pointer-events: auto;
+      cursor: pointer;
+      border-radius: 2px;
+      transition: background 0.12s ease;
+    }
+    .pdf-sheet .pdf-link-annot:hover {
+      background: rgba(29, 58, 122, 0.11);
+      box-shadow: 0 0 0 1px rgba(29, 58, 122, 0.22);
+    }
+    html[data-theme="dark"] .pdf-desk.night-paper .pdf-link-annot:hover {
+      background: rgba(138, 169, 240, 0.18);
+      box-shadow: 0 0 0 1px rgba(138, 169, 240, 0.34);
+    }
     .pdf-sheet-num {
       position: absolute;
       right: 10px;
       bottom: 8px;
+      z-index: 4;
       padding: 2px 7px;
       border-radius: 4px;
       background: rgba(25, 28, 34, 0.56);
@@ -1449,7 +1670,8 @@
     @media (max-width: 640px) {
       .topbar-inner, .page { padding-left: 16px; padding-right: 16px; }
       .brand-en, .kbd, .hide-xs, .masthead-en { display: none; }
-      .nav-search { flex: 1 1 auto; max-width: none; }
+      .nav-search-wrap { flex: 1 1 auto; max-width: none; }
+      .nav-search { max-width: none; }
       .masthead { padding: 28px 0 22px; }
       .course-block { padding: 32px 0 28px; }
       .index-header { display: none; }
@@ -1464,11 +1686,16 @@
       .doc-actions { justify-content: flex-start; gap: 18px; }
 
       .reader-bar {
-        padding: 0 10px;
+        padding: 0 8px;
         grid-template-columns: auto minmax(0, 1fr) auto;
-        gap: 6px;
+        gap: 4px;
       }
+      .rb-back { padding: 0 8px; font-size: 12px; height: 28px; }
+      .mode-btn { padding: 4px 8px; font-size: 11.5px; }
+      .rb-right { gap: 4px; }
+      .rb-tool { padding: 0 7px; font-size: 12px; height: 28px; }
       .rb-doc-select { display: none; }
+      .prose table { min-width: 480px; }
       .pdf-stage { padding: 12px 8px 48px; }
     }
   </style>
@@ -1490,10 +1717,13 @@
         <span class="brand-en" id="nav-sub">Course Notes</span>
       </a>
       <div class="nav-right">
-        <div class="nav-search">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="search-input" type="search" placeholder="检索课程或资料…" aria-label="检索课程或资料" />
-          <span class="kbd">/</span>
+        <div class="nav-search-wrap">
+          <div class="nav-search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="search-input" type="search" autocomplete="off" placeholder="检索课程、章节或考点…" aria-label="检索课程、章节或考点" />
+            <span class="kbd">/</span>
+          </div>
+          <div class="search-dropdown" id="search-dropdown" role="listbox" aria-label="章节检索结果" hidden></div>
         </div>
         <button class="nav-btn" id="copy-link-btn" type="button" title="复制页面链接">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -1540,13 +1770,13 @@
   <div class="reader-overlay" id="reader-overlay" role="dialog" aria-modal="true" aria-labelledby="rb-doc-select">
     <div class="reader-bar">
       <div class="rb-left">
-        <button class="rb-back" id="rb-back" type="button">← 返回目录</button>
+        <button class="rb-back" id="rb-back" type="button">← 返回<span class="hide-xs">目录</span></button>
         <select class="rb-doc-select" id="rb-doc-select" aria-label="切换本课资料"></select>
       </div>
       <div class="rb-center">
         <div class="mode-switch" id="mode-switch">
-          <button class="mode-btn" id="mode-web-btn" type="button" data-mode="web">网页精读</button>
-          <button class="mode-btn" id="mode-pdf-btn" type="button" data-mode="pdf">原版 PDF</button>
+          <button class="mode-btn" id="mode-web-btn" type="button" data-mode="web">网页<span class="hide-xs">精读</span></button>
+          <button class="mode-btn" id="mode-pdf-btn" type="button" data-mode="pdf"><span class="hide-xs">原版 </span>PDF</button>
         </div>
       </div>
       <div class="rb-right">
@@ -1556,7 +1786,7 @@
         <button class="rb-tool hide-xs" id="font-inc" type="button" title="放大字号">A+</button>
         <span class="rb-sep hide-xs" id="web-sep"></span>
         <button class="rb-tool" id="reader-theme-toggle" type="button" title="切换浅色 / 深色模式"></button>
-        <a class="rb-tool primary" id="rb-download" href="#" download>下载 PDF</a>
+        <a class="rb-tool primary" id="rb-download" href="#" download>下载<span class="hide-xs"> PDF</span></a>
         <a class="rb-tool hide-md" id="rb-open-raw" href="#" target="_blank" rel="noopener">新窗</a>
       </div>
     </div>
@@ -1655,6 +1885,10 @@
     const MOON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
 
     let DATA = null;
+    let SEARCH_INDEX = null;
+    let searchIndexPromise = null;
+    let searchHits = [];
+    let searchActiveIdx = -1;
     let activeCourse = "all";
     let query = "";
 
@@ -1663,6 +1897,7 @@
     let curCourse = null;
     let curDoc = null;
     let curMode = "web"; // "web" | "pdf"
+    let pendingSectionId = "";
     let proseSize = parseInt(localStorage.getItem("notes-prose-size") || "16", 10);
     let tocWidth = parseInt(localStorage.getItem("notes-toc-width") || "256", 10);
     let articleCache = new Map();
@@ -1744,7 +1979,16 @@
     function matchesQuery(course, doc, q) {
       if (!q) return true;
       const hay = [course.name, course.category, course.summary, doc.title, doc.badge, doc.note, ...(doc.tags || [])].join(" ").toLowerCase();
-      return hay.includes(q);
+      if (hay.includes(q)) return true;
+      if (Array.isArray(SEARCH_INDEX)) {
+        const tokens = q.split(/\s+/).filter(Boolean);
+        return SEARCH_INDEX.some(item => {
+          if (item.courseId !== course.id || item.docId !== doc.id) return false;
+          const h = `${item.title || ""} ${item.snippet || ""}`.toLowerCase();
+          return tokens.every(t => h.includes(t));
+        });
+      }
+      return false;
     }
 
     function renderCourses() {
@@ -1858,11 +2102,12 @@
       return { course, doc };
     }
 
-    function openReader(courseId, docId, preferredMode) {
+    function openReader(courseId, docId, preferredMode, targetSectionId) {
       const found = findDoc(courseId, docId);
       if (!found) return;
       curCourse = found.course;
       curDoc = found.doc;
+      pendingSectionId = targetSectionId || "";
       const hasWeb = !!curDoc.htmlUrl;
       if (preferredMode === "pdf") {
         curMode = "pdf";
@@ -1957,9 +2202,25 @@
       }
     }
 
+    function scrollToArticleSection(prose, sectionId, instant) {
+      if (!sectionId) return false;
+      const el = prose.querySelector(`#${CSS.escape(sectionId)}`);
+      if (!el) return false;
+      const det = el.closest("details");
+      if (det && !det.open) det.open = true;
+      el.scrollIntoView({ behavior: instant ? "instant" : "smooth", block: "start" });
+      el.classList.remove("sec-flash");
+      void el.offsetWidth;
+      el.classList.add("sec-flash");
+      setTimeout(() => el.classList.remove("sec-flash"), 1600);
+      return true;
+    }
+
     /* ---------- MODE 3: WEB ARTICLE LOADER + KATEX + TOC SPY ---------- */
     async function loadWebArticle() {
       cleanupObservers();
+      const targetSec = pendingSectionId;
+      pendingSectionId = "";
       const prose = document.getElementById("article-prose");
       const head = document.getElementById("article-head");
       const tocList = document.getElementById("toc-list");
@@ -1976,6 +2237,7 @@
         ${curDoc.note ? `<p>${esc(curDoc.note)}</p>` : ""}
         <div class="article-head-meta">
           <span>原版共 ${curDoc.pages || "—"} 页 · ${esc(curDoc.sizeText)}</span>
+          ${curDoc.docType === "exam" ? `<span>· 自测模式：答案默认折叠</span>` : ""}
           <button type="button" id="head-switch-pdf">切换至原版 PDF 双页书桌 →</button>
         </div>
       `;
@@ -1989,9 +2251,7 @@
       tocList.querySelectorAll(".toc-link").forEach(a => {
         a.addEventListener("click", e => {
           e.preventDefault();
-          const el = prose.querySelector(`#${CSS.escape(a.dataset.target)}`);
-          if (el) {
-            el.scrollIntoView({ behavior: "smooth", block: "start" });
+          if (scrollToArticleSection(prose, a.dataset.target)) {
             tocAside.classList.remove("mobile-open");
           }
         });
@@ -2035,6 +2295,11 @@
               window.katex.render(tex, el, { displayMode, throwOnError: false, strict: false });
             } catch (_) {}
           });
+        }
+
+        // Scroll directly to search-jumped section if requested
+        if (targetSec) {
+          requestAnimationFrame(() => scrollToArticleSection(prose, targetSec, true));
         }
 
         // ScrollSpy for TOC
@@ -2093,25 +2358,26 @@
       highlightPdfToc();
     }
 
+    async function resolvePdfDestPage(doc, dest) {
+      try {
+        const arr = typeof dest === "string" ? await doc.getDestination(dest) : dest;
+        if (Array.isArray(arr) && arr[0] !== undefined && arr[0] !== null) {
+          const ref = arr[0];
+          if (typeof ref === "number") return ref + 1;
+          const idx = await doc.getPageIndex(ref);
+          return idx + 1;
+        }
+      } catch (_) {}
+      return null;
+    }
+
     async function extractPdfOutline(doc) {
       const flat = [];
-      async function resolveDestPage(dest) {
-        try {
-          const arr = typeof dest === "string" ? await doc.getDestination(dest) : dest;
-          if (Array.isArray(arr) && arr[0]) {
-            const ref = arr[0];
-            if (typeof ref === "number") return ref + 1;
-            const idx = await doc.getPageIndex(ref);
-            return idx + 1;
-          }
-        } catch (_) {}
-        return null;
-      }
       async function walk(items, level) {
         if (!Array.isArray(items)) return;
         for (const item of items) {
           const title = (item.title || "").trim();
-          const pg = item.dest ? await resolveDestPage(item.dest) : null;
+          const pg = item.dest ? await resolvePdfDestPage(doc, item.dest) : null;
           if (title && pg) flat.push({ title, page: pg, level: Math.min(level, 3) });
           if (item.items && item.items.length) await walk(item.items, level + 1);
         }
@@ -2223,34 +2489,104 @@
     }
 
     async function renderCanvasPage(pageNum, targetCssWidth, token) {
+      const pdfjsLib = await getPdfJs();
       const page = await pdfDoc.getPage(pageNum);
       if (token !== pdfRenderToken) return null;
       const baseVp = page.getViewport({ scale: 1 });
       const cssScale = targetCssWidth / baseVp.width;
+      const cssW = Math.round(baseVp.width * cssScale);
+      const cssH = Math.round(baseVp.height * cssScale);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssVp = page.getViewport({ scale: cssScale });
       const vp = page.getViewport({ scale: cssScale * dpr });
 
       const sheet = document.createElement("div");
       sheet.className = "pdf-sheet";
       sheet.dataset.page = String(pageNum);
-      sheet.style.width = `${Math.round(baseVp.width * cssScale)}px`;
+      sheet.style.width = `${cssW}px`;
+      sheet.style.height = `${cssH}px`;
+      sheet.style.setProperty("--scale-factor", String(cssScale));
 
       const canvas = document.createElement("canvas");
       canvas.width = Math.floor(vp.width);
       canvas.height = Math.floor(vp.height);
-      canvas.style.width = `${Math.round(baseVp.width * cssScale)}px`;
-      canvas.style.height = `${Math.round(baseVp.height * cssScale)}px`;
+      canvas.style.width = `${cssW}px`;
+      canvas.style.height = `${cssH}px`;
+
+      const textLayerDiv = document.createElement("div");
+      textLayerDiv.className = "textLayer";
+
+      const annotLayerDiv = document.createElement("div");
+      annotLayerDiv.className = "pdf-annot-layer";
 
       const badge = document.createElement("span");
       badge.className = "pdf-sheet-num";
       badge.textContent = `${pageNum} / ${pdfDoc.numPages}`;
 
       sheet.appendChild(canvas);
+      sheet.appendChild(textLayerDiv);
+      sheet.appendChild(annotLayerDiv);
       sheet.appendChild(badge);
 
       const ctx = canvas.getContext("2d", { alpha: false });
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
       if (token !== pdfRenderToken) return null;
+
+      // Render selectable TextLayer asynchronously (non-blocking for crisp perceived speed)
+      if (pdfjsLib.TextLayer) {
+        (async () => {
+          try {
+            const tl = new pdfjsLib.TextLayer({
+              textContentSource: page.streamTextContent(),
+              container: textLayerDiv,
+              viewport: cssVp,
+            });
+            await tl.render();
+          } catch (_) {}
+        })();
+      }
+
+      // Render clickable Link Annotation Layer (internal TOC/cross-refs & external URLs)
+      (async () => {
+        try {
+          const annots = await page.getAnnotations({ intent: "display" });
+          if (token !== pdfRenderToken || !Array.isArray(annots)) return;
+          for (const annot of annots) {
+            if (annot.subtype !== "Link" || !annot.rect) continue;
+            if (!annot.url && !annot.dest) continue;
+            const rect = cssVp.convertToViewportRectangle(annot.rect);
+            const left = Math.min(rect[0], rect[2]);
+            const top = Math.min(rect[1], rect[3]);
+            const w = Math.abs(rect[2] - rect[0]);
+            const h = Math.abs(rect[3] - rect[1]);
+            if (w < 2 || h < 2) continue;
+
+            const a = document.createElement("a");
+            a.className = "pdf-link-annot";
+            a.style.left = `${left}px`;
+            a.style.top = `${top}px`;
+            a.style.width = `${w}px`;
+            a.style.height = `${h}px`;
+
+            if (annot.url) {
+              a.href = annot.url;
+              a.target = "_blank";
+              a.rel = "noopener noreferrer";
+              a.title = annot.url;
+            } else if (annot.dest) {
+              a.href = "#";
+              a.title = "点击跳转至文内位置";
+              a.addEventListener("click", async e => {
+                e.preventDefault();
+                const targetPg = await resolvePdfDestPage(pdfDoc, annot.dest);
+                if (targetPg) jumpPdfPage(targetPg);
+              });
+            }
+            annotLayerDiv.appendChild(a);
+          }
+        } catch (_) {}
+      })();
+
       return sheet;
     }
 
@@ -2356,6 +2692,9 @@
             if (!rendered || token !== pdfRenderToken) return;
             holder.innerHTML = "";
             holder.style.minHeight = "";
+            holder.style.width = rendered.style.width;
+            holder.style.height = rendered.style.height;
+            holder.style.setProperty("--scale-factor", rendered.style.getPropertyValue("--scale-factor"));
             while (rendered.firstChild) holder.appendChild(rendered.firstChild);
             holder.dataset.rendered = "2";
           } catch (_) {
@@ -2418,6 +2757,120 @@
       }
     }
 
+    /* ===================================================================== */
+    /* CHAPTER-LEVEL GLOBAL INSTANT SEARCH                                   */
+    /* ===================================================================== */
+    async function ensureSearchIndex() {
+      if (SEARCH_INDEX) return SEARCH_INDEX;
+      if (!searchIndexPromise) {
+        searchIndexPromise = fetch("search_index.json", { cache: "no-cache" })
+          .then(r => (r.ok ? r.json() : []))
+          .then(arr => { SEARCH_INDEX = Array.isArray(arr) ? arr : []; return SEARCH_INDEX; })
+          .catch(() => { SEARCH_INDEX = []; return SEARCH_INDEX; });
+      }
+      return searchIndexPromise;
+    }
+
+    function highlightTokens(text, tokens) {
+      let safe = esc(text);
+      for (const tok of tokens) {
+        if (!tok) continue;
+        const pat = new RegExp(tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+        safe = safe.replace(pat, m => `<mark>${m}</mark>`);
+      }
+      return safe;
+    }
+
+    function closeSearchDropdown() {
+      const dd = document.getElementById("search-dropdown");
+      dd.hidden = true;
+      searchActiveIdx = -1;
+    }
+
+    function openSearchHit(hit) {
+      if (!hit) return;
+      closeSearchDropdown();
+      document.getElementById("search-input").blur();
+      openReader(hit.courseId, hit.docId, "web", hit.sectionId || "");
+    }
+
+    function updateSearchDropdownSelection() {
+      const dd = document.getElementById("search-dropdown");
+      dd.querySelectorAll(".sd-item").forEach((el, idx) => {
+        const isAct = idx === searchActiveIdx;
+        el.classList.toggle("active", isAct);
+        if (isAct) el.scrollIntoView({ block: "nearest" });
+      });
+    }
+
+    async function renderSearchDropdown() {
+      const dd = document.getElementById("search-dropdown");
+      const raw = query.trim();
+      if (!raw) {
+        closeSearchDropdown();
+        return;
+      }
+      const index = await ensureSearchIndex();
+      if (query.trim() !== raw) return;
+      const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+      const scored = [];
+      for (const item of index) {
+        const titleL = (item.title || "").toLowerCase();
+        const docL = (item.docTitle || "").toLowerCase();
+        const courseL = (item.courseName || "").toLowerCase();
+        const snipL = (item.snippet || "").toLowerCase();
+        const hay = `${titleL} ${docL} ${courseL} ${snipL}`;
+        let ok = true;
+        let score = 0;
+        for (const t of tokens) {
+          if (!hay.includes(t)) { ok = false; break; }
+          if (titleL.includes(t)) score += titleL.startsWith(t) ? 16 : 12;
+          if (docL.includes(t) || courseL.includes(t)) score += 5;
+          if (snipL.includes(t)) score += 3;
+        }
+        if (ok) {
+          score += item.level === 1 ? 2 : (item.level === 2 ? 1 : 0);
+          scored.push({ item, score });
+        }
+      }
+      scored.sort((a, b) => b.score - a.score || (a.item.level - b.item.level));
+      searchHits = scored.slice(0, 10).map(x => x.item);
+      searchActiveIdx = searchHits.length ? 0 : -1;
+
+      if (!searchHits.length) {
+        dd.innerHTML = `<div class="sd-empty">未在章节与正文中找到 “${esc(raw)}”</div>`;
+        dd.hidden = false;
+        return;
+      }
+
+      dd.innerHTML = `
+        <div class="sd-head">
+          <span>直达章节 · 匹配 ${scored.length} 处</span>
+          <span>↑↓ 选择 · Enter 跳转</span>
+        </div>
+        ${searchHits.map((h, i) => `
+          <button class="sd-item ${i === 0 ? "active" : ""}" type="button" role="option" data-hit-idx="${i}" style="${themeStyle(h.courseTheme)}">
+            <div class="sd-meta">
+              <span class="sd-dot"></span>
+              <span>${esc(h.courseName)}</span>
+              <span>·</span>
+              <span>${esc(h.docTitle)}</span>
+            </div>
+            <div class="sd-title">${highlightTokens(h.title, tokens)}</div>
+            ${h.snippet ? `<div class="sd-snippet">${highlightTokens(h.snippet, tokens)}</div>` : ""}
+          </button>
+        `).join("")}
+      `;
+      dd.hidden = false;
+      dd.querySelectorAll(".sd-item").forEach(btn => {
+        btn.addEventListener("mousedown", e => {
+          e.preventDefault();
+          const idx = parseInt(btn.dataset.hitIdx, 10);
+          openSearchHit(searchHits[idx]);
+        });
+      });
+    }
+
     function openFromHash() {
       const m = location.hash.match(/^#read\/([^/]+)\/([^/]+)(?:\/(web|pdf))?$/);
       if (m) {
@@ -2438,7 +2891,42 @@
       });
 
       const searchEl = document.getElementById("search-input");
-      searchEl.addEventListener("input", () => { query = searchEl.value; renderCourses(); });
+      searchEl.addEventListener("focus", () => {
+        ensureSearchIndex();
+        if (searchEl.value.trim()) renderSearchDropdown();
+      });
+      searchEl.addEventListener("input", () => {
+        query = searchEl.value;
+        renderCourses();
+        renderSearchDropdown();
+      });
+      searchEl.addEventListener("keydown", e => {
+        const dd = document.getElementById("search-dropdown");
+        if (dd.hidden) return;
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          if (searchHits.length) {
+            searchActiveIdx = (searchActiveIdx + 1) % searchHits.length;
+            updateSearchDropdownSelection();
+          }
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          if (searchHits.length) {
+            searchActiveIdx = (searchActiveIdx - 1 + searchHits.length) % searchHits.length;
+            updateSearchDropdownSelection();
+          }
+        } else if (e.key === "Enter" && searchActiveIdx >= 0 && searchHits[searchActiveIdx]) {
+          e.preventDefault();
+          openSearchHit(searchHits[searchActiveIdx]);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          closeSearchDropdown();
+          searchEl.blur();
+        }
+      });
+      document.addEventListener("click", e => {
+        if (!e.target.closest(".nav-search-wrap")) closeSearchDropdown();
+      });
 
       // Reader toolbar events
       document.getElementById("rb-back").addEventListener("click", () => closeReader(false));
@@ -2594,6 +3082,7 @@
       renderCoursePills();
       renderCourses();
       renderLatestChangelog();
+      ensureSearchIndex();
       openFromHash();
     }
 

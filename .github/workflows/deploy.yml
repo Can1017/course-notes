@@ -72,7 +72,7 @@ jobs:
         run: |
           uv venv --python 3.12 /tmp/docvenv
           if [ "${{ steps.mode.outputs.rebuild }}" = "true" ]; then
-            uv pip install --python /tmp/docvenv/bin/python pypandoc-binary typst pypdf
+            uv pip install --python /tmp/docvenv/bin/python pypandoc-binary typst pypdf pymupdf
           else
             uv pip install --python /tmp/docvenv/bin/python pypandoc-binary pypdf
           fi

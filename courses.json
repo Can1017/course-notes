@@ -29,6 +29,7 @@
           "md": "courses/algorithm/算法分析与设计_期末复习全书汇总.md",
           "pdf": "courses/algorithm/算法分析与设计_期末复习全书汇总.pdf",
           "buildFromMd": true,
+          "balance": true,
           "slug": "algorithm/full-handbook.pdf",
           "downloadName": "算法分析与设计_期末复习全书汇总.pdf",
           "note": "含目录、11 张配图与 LeetCode 链接"
@@ -43,6 +44,7 @@
           "md": "courses/algorithm/01_复习资料/算法分析与设计_核心考点精讲.md",
           "pdf": "courses/algorithm/01_复习资料/算法分析与设计_核心考点精讲.pdf",
           "buildFromMd": true,
+          "balance": true,
           "slug": "algorithm/01-core-notes.pdf",
           "downloadName": "算法分析与设计_核心考点精讲.pdf",
           "note": "全 6 章 · 9 张配图 · 含 LeetCode"
@@ -106,11 +108,12 @@
           "badge": "专题汇编",
           "title": "中国式现代化 · 核心专题论述汇编",
           "subtitle": "覆盖党的领导、百年探索、人口规模、共同富裕、两个文明、生态文明、和平发展、人类文明新形态、中西比较、全面深化改革及科技自立自强与 AI 时代全 11 专题。",
+          "md": "courses/chinese-modernization/中国式现代化_核心专题论述汇编.md",
           "pdf": "courses/chinese-modernization/中国式现代化_核心专题论述汇编.pdf",
           "buildFromMd": false,
           "slug": "chinese-modernization/core-topics-compilation.pdf",
           "downloadName": "中国式现代化_核心专题论述汇编.pdf",
-          "note": "全 11 专题 · 关键词索引",
+          "note": "全 11 专题 · 网页精读与 PDF",
           "pdfOutline": [
             { "title": "专题目录与核心标准表述总览", "page": 1, "level": 1 },
             { "title": "常用导论、过渡与结语表述参考", "page": 2, "level": 1 },
