@@ -214,6 +214,7 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
             entry = {
                 "id": doc["id"],
                 "featured": bool(doc.get("featured")),
+                "docType": doc.get("docType", "notes"),
                 "badge": doc.get("badge", ""),
                 "title": doc["title"],
                 "subtitle": doc.get("subtitle", ""),
@@ -233,6 +234,8 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str) -> None:
                 "id": course["id"],
                 "name": course["name"],
                 "category": course.get("category", ""),
+                "theme": course.get("theme", "indigo"),
+                "icon": course.get("icon", "book"),
                 "summary": course.get("summary", ""),
                 "docCount": len(out_docs),
                 "totalPages": course_pages,
