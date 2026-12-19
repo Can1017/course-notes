@@ -5,6 +5,7 @@
   "repoUrl": "https://github.com/Can1017/course-notes",
   "courseOrder": [
     "algorithm",
+    "cryptography",
     "chinese-modernization"
   ]
 }
