@@ -33,7 +33,8 @@ let SEARCH_INDEX = null;
 let searchIndexPromise = null;
 let searchHits = [];
 let searchActiveIdx = -1;
-let activeCourse = "all";
+let activeCategory = "all";
+let selectedCourseId = "";
 let query = "";
 
 // Reader state
@@ -108,18 +109,41 @@ function shortBookTitle(doc) {
   return esc(doc.title);
 }
 
+function syncTopRule() {
+  const rule = document.getElementById("top-rule");
+  if (!rule || !DATA || !DATA.courses.length) return;
+  if (selectedCourseId) {
+    const c = DATA.courses.find(x => x.id === selectedCourseId);
+    if (c) {
+      const t = THEMES[c.theme] || THEMES.indigo;
+      rule.style.background = t.ink;
+      return;
+    }
+  }
+  const n = DATA.courses.length;
+  const stops = DATA.courses.map((c, i) => {
+    const t = THEMES[c.theme] || THEMES.indigo;
+    const s = ((i / n) * 100).toFixed(2);
+    const e = (((i + 1) / n) * 100).toFixed(2);
+    return `${t.ink} ${s}%, ${t.ink} ${e}%`;
+  }).join(", ");
+  rule.style.background = `linear-gradient(90deg, ${stops})`;
+}
+
 function renderCoursePills() {
   const wrap = document.getElementById("course-pills");
+  if (!wrap || !DATA) return;
+  const cats = [...new Set(DATA.courses.map(c => c.category).filter(Boolean))];
   const items = [
-    `<button class="cpill ${activeCourse === "all" ? "active" : ""}" data-course="all" type="button">全部课程</button>`,
-    ...DATA.courses.map(c =>
-      `<button class="cpill ${activeCourse === c.id ? "active" : ""}" data-course="${esc(c.id)}" style="${themeStyle(c.theme)}" type="button"><span class="cpill-dot"></span>${esc(c.name)}</button>`
+    `<button class="cpill ${activeCategory === "all" ? "active" : ""}" data-cat="all" type="button">全部课程</button>`,
+    ...cats.map(cat =>
+      `<button class="cpill ${activeCategory === cat ? "active" : ""}" data-cat="${esc(cat)}" type="button">${esc(cat)}</button>`
     )
   ];
   wrap.innerHTML = items.join("");
   wrap.querySelectorAll(".cpill").forEach(btn => {
     btn.addEventListener("click", () => {
-      activeCourse = btn.dataset.course;
+      activeCategory = btn.dataset.cat;
       renderCoursePills();
       renderCourses();
     });
@@ -141,93 +165,223 @@ function matchesQuery(course, doc, q) {
   return false;
 }
 
+function courseMatchesQuery(course, q) {
+  if (!q) return true;
+  const hay = [course.name, course.category, course.summary].join(" ").toLowerCase();
+  if (hay.includes(q)) return true;
+  return course.docs.some(d => matchesQuery(course, d, q));
+}
+
+function triggerViewAnim(el) {
+  if (!el) return;
+  el.classList.remove("view-enter");
+  void el.offsetWidth;
+  el.classList.add("view-enter");
+}
+
+function showHomeView(pushHash) {
+  selectedCourseId = "";
+  const homeEl = document.getElementById("home-view");
+  const courseEl = document.getElementById("course-view");
+  courseEl.hidden = true;
+  homeEl.hidden = false;
+  triggerViewAnim(homeEl);
+  syncTopRule();
+  if (DATA) document.title = `${DATA.site.title} · ${DATA.site.org || DATA.site.subtitle}`;
+  if (pushHash && location.hash && location.hash !== "#/" && location.hash !== "#top") {
+    history.pushState(null, "", location.pathname + location.search);
+  }
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function navigateToCourse(courseId, pushHash) {
+  const course = (DATA?.courses || []).find(c => c.id === courseId);
+  if (!course) {
+    showHomeView(false);
+    return;
+  }
+  selectedCourseId = course.id;
+  renderCourseDetail(course);
+  const homeEl = document.getElementById("home-view");
+  const courseEl = document.getElementById("course-view");
+  homeEl.hidden = true;
+  courseEl.hidden = false;
+  triggerViewAnim(courseEl);
+  syncTopRule();
+  document.title = `${course.name} · ${DATA.site.title}`;
+  const targetHash = `#course/${encodeURIComponent(course.id)}`;
+  if (pushHash && location.hash !== targetHash) {
+    history.pushState(null, "", targetHash);
+  }
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function splitCourseCoverTitle(name) {
+  const m = String(name || "").match(/^(.+?)\s*（(.+?)）$/);
+  if (m) return { main: m[1].trim(), alt: m[2].trim() };
+  return { main: String(name || ""), alt: "" };
+}
+
 function renderCourses() {
   const root = document.getElementById("courses-root");
   const empty = document.getElementById("empty-state");
   const q = query.trim().toLowerCase();
-  const blocks = [];
+  const cards = [];
 
   DATA.courses.forEach((course, idx) => {
-    if (activeCourse !== "all" && activeCourse !== course.id) return;
-    const docs = course.docs.filter(d => matchesQuery(course, d, q));
-    if (!docs.length) return;
+    if (activeCategory !== "all" && course.category !== activeCategory) return;
+    if (!courseMatchesQuery(course, q)) return;
 
     const leadDoc = course.docs.find(d => d.featured) || course.docs[0];
     const num = String(idx + 1).padStart(2, "0");
+    const badgesPreview = course.docs.map(d => d.badge).filter(Boolean).slice(0, 3).join(" · ");
 
-    const rowsHtml = docs.map(doc => {
-      const isFeat = !!doc.featured;
-      const srcLink = doc.sourceUrl
-        ? `<a class="act-link subtle" href="${esc(doc.sourceUrl)}" target="_blank" rel="noopener">源码</a>`
-        : "";
-      return `
-        <div class="doc-row ${isFeat ? "is-featured" : ""}">
-          <div class="doc-main">
-            <div class="doc-title-line">
-              <button class="doc-title-btn" type="button" data-read-course="${esc(course.id)}" data-read-doc="${esc(doc.id)}">${esc(doc.title)}</button>
-              ${doc.badge ? `<span class="doc-tag">${esc(doc.badge)}</span>` : ""}
+    const coverT = splitCourseCoverTitle(course.name);
+    cards.push(`
+      <button class="shelf-card" type="button" data-open-course="${esc(course.id)}" style="${themeStyle(course.theme)}--i:${cards.length};" aria-label="进入《${esc(course.name)}》，共 ${course.docCount} 份资料">
+        <div class="shelf-book-stage">
+          <div class="book-cover">
+            <div class="book-top-bar">
+              <span>NO.${num}</span>
+              <span class="book-cat">${esc(course.category)}</span>
             </div>
-            <p class="doc-desc">${esc(doc.note || "")}</p>
-          </div>
-          <div class="doc-spec">
-            <span class="pages">${doc.pages ? `${doc.pages} 页` : "—"}</span>
-            <span>${esc(doc.sizeText)}</span>
-          </div>
-          <div class="doc-actions">
-            <button class="act-link primary" type="button" data-read-course="${esc(course.id)}" data-read-doc="${esc(doc.id)}">阅读</button>
-            <a class="act-link" href="${esc(doc.pdfUrl)}" download="${esc(doc.downloadName)}">下载</a>
-            ${srcLink}
-          </div>
-        </div>
-      `;
-    }).join("");
-
-    blocks.push(`
-      <section class="course-block" id="course-${esc(course.id)}" style="${themeStyle(course.theme)}">
-        <aside class="course-aside">
-          <div class="course-index-line">
-            <span>${num}</span>
-            <span class="course-index-bar"></span>
-            <span>${esc(course.category)}</span>
-          </div>
-          <h2>${esc(course.name)}</h2>
-          <p>${esc(course.summary)}</p>
-          <div class="book-stage">
-            <button class="book-cover" type="button" data-read-course="${esc(course.id)}" data-read-doc="${esc(leadDoc.id)}" title="点击直读《${esc(leadDoc.title)}》">
-              <div>
-                <div class="book-kicker">${esc(leadDoc.badge || "合订全本")}</div>
-                <div class="book-title">${shortBookTitle(leadDoc)}</div>
-              </div>
-              <div class="book-foot">
-                <span>${leadDoc.pages ? `${leadDoc.pages}P` : "PDF"}</span>
-                <span>${esc(leadDoc.sizeText)}</span>
-              </div>
-            </button>
-            <div class="book-caption">
-              <strong>点击封面直读</strong>
-              共 ${course.docCount} 份资料<br/>
-              累计 ${course.totalPages} 页
+            <div class="book-mid">
+              <div class="book-title">${esc(coverT.main)}</div>
+              ${coverT.alt ? `<div class="book-alt">${esc(coverT.alt)}</div>` : ""}
+              <div class="book-rule"></div>
+              <div class="book-sub">${esc(leadDoc?.note || course.summary)}</div>
+            </div>
+            <div class="book-foot">
+              <span>${course.docCount} 份 PDF</span>
+              <span>${course.totalPages} 页 <span class="book-foot-arrow">→</span></span>
             </div>
           </div>
-        </aside>
-
-        <div class="index-list">
-          <div class="index-header">
-            <div>文档与内容说明</div>
-            <div class="col-spec">页数 / 体积</div>
-            <div class="col-act">操作</div>
-          </div>
-          ${rowsHtml}
         </div>
-      </section>
+        <div class="shelf-meta">
+          <p class="shelf-summary">${esc(course.summary)}</p>
+          <div class="shelf-cta-row">
+            <span class="shelf-doc-hint">${esc(badgesPreview)}</span>
+            <span class="shelf-enter">进入课程 <span class="shelf-enter-arrow">→</span></span>
+          </div>
+        </div>
+      </button>
     `);
   });
 
-  root.innerHTML = blocks.join("");
-  empty.hidden = blocks.length > 0;
+  root.innerHTML = cards.length ? `<div class="shelf-grid">${cards.join("")}</div>` : "";
+  empty.hidden = cards.length > 0;
 
-  root.querySelectorAll("[data-read-doc]").forEach(el => {
+  root.querySelectorAll("[data-open-course]").forEach(el => {
+    el.addEventListener("click", () => navigateToCourse(el.dataset.openCourse, true));
+  });
+}
+
+function renderCourseDetail(course) {
+  const view = document.getElementById("course-view");
+  const idx = DATA.courses.findIndex(c => c.id === course.id);
+  const num = String(idx + 1).padStart(2, "0");
+  const leadDoc = course.docs.find(d => d.featured) || course.docs[0];
+
+  const rowsHtml = course.docs.map(doc => {
+    const isFeat = !!doc.featured;
+    const srcLink = doc.sourceUrl
+      ? `<a class="act-link subtle" href="${esc(doc.sourceUrl)}" target="_blank" rel="noopener">源码</a>`
+      : "";
+    return `
+      <div class="doc-row ${isFeat ? "is-featured" : ""}">
+        <div class="doc-main">
+          <div class="doc-title-line">
+            <button class="doc-title-btn" type="button" data-read-course="${esc(course.id)}" data-read-doc="${esc(doc.id)}">${esc(doc.title)}</button>
+            ${doc.badge ? `<span class="doc-tag">${esc(doc.badge)}</span>` : ""}
+          </div>
+          <p class="doc-desc">${esc(doc.subtitle || doc.note || "")}</p>
+        </div>
+        <div class="doc-spec">
+          <span class="pages">${doc.pages ? `${doc.pages} 页` : "—"}</span>
+          <span>${esc(doc.sizeText)}</span>
+        </div>
+        <div class="doc-actions">
+          <button class="act-link primary" type="button" data-read-course="${esc(course.id)}" data-read-doc="${esc(doc.id)}">阅读</button>
+          <a class="act-link" href="${esc(doc.pdfUrl)}" download="${esc(doc.downloadName)}" data-dl-toast="${esc(doc.downloadName)}">下载 PDF</a>
+          ${srcLink}
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  const coverT = splitCourseCoverTitle(course.name);
+  view.style.cssText = themeStyle(course.theme);
+  view.innerHTML = `
+    <div class="course-breadcrumb">
+      <div class="crumb-trail">
+        <button class="crumb-back" id="course-back-home" type="button">← 全部课程</button>
+        <span class="crumb-sep">/</span>
+        <span class="crumb-muted">${esc(course.category)}</span>
+        <span class="crumb-sep">/</span>
+        <span class="crumb-cur">${esc(course.name)}</span>
+      </div>
+      <button class="crumb-share" id="course-share-btn" type="button" title="复制本课程直达链接">分享本课</button>
+    </div>
+
+    <header class="course-hero">
+      <div class="course-hero-book-wrap">
+        <button class="book-cover is-mini" type="button" data-read-course="${esc(course.id)}" data-read-doc="${esc(leadDoc.id)}" title="点击直读《${esc(leadDoc.title)}》">
+          <div class="book-top-bar">
+            <span>NO.${num}</span>
+            <span class="book-cat">${esc(course.category)}</span>
+          </div>
+          <div class="book-mid">
+            <div class="book-title">${esc(coverT.main)}</div>
+            ${coverT.alt ? `<div class="book-alt" style="font-size:10.5px;margin-top:3px;">${esc(coverT.alt)}</div>` : ""}
+            <div class="book-rule"></div>
+          </div>
+          <div class="book-foot">
+            <span>${leadDoc.pages ? `${leadDoc.pages}P` : "PDF"}</span>
+            <span>直读 →</span>
+          </div>
+        </button>
+      </div>
+
+      <div class="course-hero-info">
+        <div class="course-index-line">
+          <span>NO.${num}</span>
+          <span class="course-index-bar"></span>
+          <span>${esc(course.category)}</span>
+        </div>
+        <h2>${esc(course.name)}</h2>
+        <p class="course-hero-summary">${esc(course.summary)}</p>
+        <div class="course-hero-actions">
+          <button class="hero-btn primary" type="button" data-read-course="${esc(course.id)}" data-read-doc="${esc(leadDoc.id)}">阅读「${esc(leadDoc.badge || "全部资料")}」</button>
+          <a class="hero-btn secondary" href="${esc(leadDoc.pdfUrl)}" download="${esc(leadDoc.downloadName)}" data-dl-toast="${esc(leadDoc.downloadName)}">下载${leadDoc.featured ? "合订 " : " "}PDF（${leadDoc.pages ? `${leadDoc.pages} 页` : esc(leadDoc.sizeText)}）</a>
+          <span class="course-hero-stats">共 ${course.docCount} 份 PDF · 累计 ${course.totalPages} 页</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="index-list">
+      <div class="index-header">
+        <div>本课程 PDF 文件与资料说明</div>
+        <div class="col-spec">页数 / 体积</div>
+        <div class="col-act">操作</div>
+      </div>
+      ${rowsHtml}
+    </div>
+  `;
+
+  view.querySelector("#course-back-home").addEventListener("click", () => showHomeView(true));
+  view.querySelector("#course-share-btn").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      showToast(`已复制《${course.name}》链接`);
+    } catch {
+      showToast("请复制地址栏链接");
+    }
+  });
+  view.querySelectorAll("[data-read-doc]").forEach(el => {
     el.addEventListener("click", () => openReader(el.dataset.readCourse, el.dataset.readDoc));
+  });
+  view.querySelectorAll("[data-dl-toast]").forEach(el => {
+    el.addEventListener("click", () => showToast(`开始下载 ${el.dataset.dlToast}`));
   });
 }
 
@@ -270,6 +424,20 @@ function openReader(courseId, docId, preferredMode, targetSectionId, explicitPdf
   overlay.style.setProperty("--r-wash", t.wash);
   overlay.style.setProperty("--r-soft", t.soft);
 
+  // Keep Layer 2 synced beneath Layer 3 so returning lands on this course's PDF list
+  if (selectedCourseId !== curCourse.id) {
+    selectedCourseId = curCourse.id;
+    renderCourseDetail(curCourse);
+    document.getElementById("home-view").hidden = true;
+    document.getElementById("course-view").hidden = false;
+    syncTopRule();
+  }
+  const backLbl = document.getElementById("rb-back-label");
+  if (backLbl) {
+    const shortName = curCourse.name.replace(/（.*?）/g, "").trim();
+    backLbl.innerHTML = `返回<span class="hide-xs">《${esc(shortName)}》</span>`;
+  }
+
   // Populate same-course switcher
   const sel = document.getElementById("rb-doc-select");
   sel.innerHTML = curCourse.docs.map(d =>
@@ -310,7 +478,11 @@ function closeReader(fromHash) {
   document.body.classList.remove("reading-open");
   cleanupObservers();
   if (!fromHash && location.hash.startsWith("#read/")) {
-    history.replaceState(null, "", location.pathname + location.search);
+    if (selectedCourseId) {
+      history.replaceState(null, "", `#course/${encodeURIComponent(selectedCourseId)}`);
+    } else {
+      history.replaceState(null, "", location.pathname + location.search);
+    }
   }
 }
 
@@ -1197,12 +1369,12 @@ async function renderSearchDropdown() {
 }
 
 function openFromHash() {
-  const m = location.hash.match(/^#read\/([^/]+)\/([^/]+)(?:\/(web|pdf))?(?:\/([^/]+))?$/);
-  if (m) {
-    const courseId = decodeURIComponent(m[1]);
-    const docId = decodeURIComponent(m[2]);
-    const mode = m[3] || "";
-    const extra = m[4] ? decodeURIComponent(m[4]) : "";
+  const mRead = location.hash.match(/^#read\/([^/]+)\/([^/]+)(?:\/(web|pdf))?(?:\/([^/]+))?$/);
+  if (mRead) {
+    const courseId = decodeURIComponent(mRead[1]);
+    const docId = decodeURIComponent(mRead[2]);
+    const mode = mRead[3] || "";
+    const extra = mRead[4] ? decodeURIComponent(mRead[4]) : "";
     let targetSec = "";
     let explicitPg = 0;
     if (mode === "pdf" && /^p(\d+)$/i.test(extra)) {
@@ -1211,9 +1383,16 @@ function openFromHash() {
       targetSec = extra;
     }
     openReader(courseId, docId, mode, targetSec, explicitPg);
-  } else if (readerOpen) {
-    closeReader(true);
+    return;
   }
+  if (readerOpen) closeReader(true);
+
+  const mCourse = location.hash.match(/^#course\/([^/]+)$/);
+  if (mCourse) {
+    navigateToCourse(decodeURIComponent(mCourse[1]), false);
+    return;
+  }
+  showHomeView(false);
 }
 
 async function init() {
@@ -1398,14 +1577,31 @@ async function init() {
     }
   });
 
+  const brandHome = document.getElementById("brand-home");
+  if (brandHome) {
+    brandHome.addEventListener("click", e => {
+      e.preventDefault();
+      if (readerOpen) closeReader(true);
+      showHomeView(true);
+    });
+  }
+
   window.addEventListener("hashchange", openFromHash);
+  window.addEventListener("popstate", openFromHash);
 
   const resp = await fetch("manifest.json", { cache: "no-cache" });
   DATA = await resp.json();
 
-  document.title = `${DATA.site.title} · ${DATA.site.subtitle}`;
+  document.title = `${DATA.site.title} · ${DATA.site.org || DATA.site.subtitle}`;
   document.getElementById("nav-title").textContent = DATA.site.title;
   document.getElementById("nav-sub").textContent = DATA.site.subtitle;
+  const heroOrgEl = document.getElementById("hero-org");
+  if (heroOrgEl) {
+    heroOrgEl.textContent = DATA.site.org || "";
+    heroOrgEl.hidden = !DATA.site.org;
+  }
+  const footerOrgEl = document.getElementById("footer-org");
+  if (footerOrgEl && DATA.site.org) footerOrgEl.textContent = DATA.site.org;
   document.getElementById("hero-title").textContent = DATA.site.title;
   document.getElementById("hero-en").textContent = DATA.site.subtitle;
   document.getElementById("hero-desc").textContent = DATA.site.description;
@@ -1429,6 +1625,7 @@ async function init() {
 
   renderCoursePills();
   renderCourses();
+  syncTopRule();
   ensureSearchIndex();
   openFromHash();
 }

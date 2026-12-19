@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>课程笔记 · Course Notes</title>
-  <meta name="description" content="整理自用的课程讲义、作业解析与专题汇编，按课程归档，支持网页精读与双页书桌阅读。" />
+  <title>课程笔记 · 北京大学软件与微电子学院</title>
+  <meta name="description" content="北京大学软件与微电子学院课程复习资料、讲义、题型精解与专题汇编，支持网页精读与原版 PDF 下载。" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='3' width='24' height='26' rx='3' fill='%231a2d5a'/%3E%3Crect x='4' y='3' width='5' height='26' rx='1' fill='%23122042'/%3E%3Cline x1='12' y1='11' x2='23' y2='11' stroke='%23faf8f5' stroke-width='2' stroke-linecap='round'/%3E%3Cline x1='12' y1='16' x2='20' y2='16' stroke='%239bb8f7' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="vendor/katex/katex.min.css" />
   <script defer src="vendor/katex/katex.min.js"></script>
@@ -18,11 +18,11 @@
   </script>
 </head>
 <body>
-  <div class="top-rule" aria-hidden="true"></div>
+  <div class="top-rule" id="top-rule" aria-hidden="true"></div>
 
   <nav class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#top">
+      <a class="brand" id="brand-home" href="#/">
         <span class="brand-cn" id="nav-title">课程笔记</span>
         <span class="brand-en" id="nav-sub">Course Notes</span>
       </a>
@@ -48,22 +48,29 @@
   </nav>
 
   <div class="page" id="top">
-    <header class="masthead">
-      <div>
-        <h1><span id="hero-title">课程笔记</span><span class="masthead-en" id="hero-en">Course Notes</span></h1>
-        <p class="masthead-lead" id="hero-desc">整理自用的课程讲义、作业解析与专题汇编，按课程归档，支持网页精读与双页书桌阅读。</p>
-      </div>
-      <div class="masthead-right">
-        <div class="colophon-stats" id="colophon-stats"></div>
-        <div class="course-pills" id="course-pills"></div>
-      </div>
-    </header>
+    <!-- Layer 1: Bookshelf Home Overview -->
+    <div id="home-view" class="view-pane">
+      <header class="masthead">
+        <div>
+          <div class="masthead-org" id="hero-org">北京大学软件与微电子学院</div>
+          <h1><span id="hero-title">课程笔记</span><span class="masthead-en" id="hero-en">Course Notes</span></h1>
+          <p class="masthead-lead" id="hero-desc">整理自用的课程讲义、作业解析与专题汇编，按课程归档，支持网页精读与双页书桌阅读。</p>
+        </div>
+        <div class="masthead-right">
+          <div class="colophon-stats" id="colophon-stats"></div>
+          <div class="course-pills" id="course-pills"></div>
+        </div>
+      </header>
 
-    <main id="courses-root"></main>
-    <div id="empty-state" class="empty-state" hidden>没有找到与当前关键词匹配的课程或资料。</div>
+      <main id="courses-root"></main>
+      <div id="empty-state" class="empty-state" hidden>没有找到与当前关键词匹配的课程。</div>
+    </div>
+
+    <!-- Layer 2: Single Course Overview & PDF File List -->
+    <section id="course-view" class="view-pane" hidden aria-live="polite"></section>
 
     <footer>
-      <span>排版基于 <a href="https://github.com/Can1017/cn-doc-typeset" target="_blank" rel="noopener">cn-doc-typeset</a></span>
+      <span class="footer-org"><span id="footer-org">北京大学软件与微电子学院</span><span class="sep">·</span><span>排版基于 <a href="https://github.com/Can1017/cn-doc-typeset" target="_blank" rel="noopener">cn-doc-typeset</a></span></span>
       <span class="footer-links">
         <a id="footer-changelog" href="https://github.com/Can1017/course-notes/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>
         <span class="sep">·</span>
@@ -76,7 +83,7 @@
   <div class="reader-overlay" id="reader-overlay" role="dialog" aria-modal="true" aria-labelledby="rb-doc-select">
     <div class="reader-bar">
       <div class="rb-left">
-        <button class="rb-back" id="rb-back" type="button">← 返回<span class="hide-xs">目录</span></button>
+        <button class="rb-back" id="rb-back" type="button">← <span id="rb-back-label">返回课程</span></button>
         <select class="rb-doc-select" id="rb-doc-select" aria-label="切换本课资料"></select>
       </div>
       <div class="rb-center">
