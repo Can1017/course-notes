@@ -1296,9 +1296,10 @@ async function ensureSearchIndex() {
   if (SEARCH_INDEX) return SEARCH_INDEX;
   if (!searchIndexPromise) {
     searchIndexPromise = fetch("search_index.json", { cache: "no-cache" })
-      .then(r => (r.ok ? r.json() : []))
-      .then(arr => { SEARCH_INDEX = Array.isArray(arr) ? arr : []; return SEARCH_INDEX; })
-      .catch(() => { SEARCH_INDEX = []; return SEARCH_INDEX; });
+      .then(r => r.ok ? r.json() : null)
+      .then(arr => { SEARCH_INDEX = Array.isArray(arr) ? arr : null; return SEARCH_INDEX; })
+      .catch(() => null)
+      .finally(() => { searchIndexPromise = null; });
   }
   return searchIndexPromise;
 }
@@ -1336,12 +1337,25 @@ function updateSearchDropdownSelection() {
 async function renderSearchDropdown() {
   const dd = document.getElementById("search-dropdown");
   const raw = query.trim();
-  if (!raw) {
+  if (!raw || !DATA) {
     closeSearchDropdown();
     return;
   }
   const index = await ensureSearchIndex();
-  if (query.trim() !== raw) return;
+  if (query.trim() !== raw || document.activeElement !== document.getElementById("search-input")) return;
+  if (!index) {
+    searchHits = [];
+    searchActiveIdx = -1;
+    dd.innerHTML = '<button type="button" class="sd-item">暂时无法载入搜索索引，点此重试</button>';
+    dd.firstElementChild.addEventListener("click", () => {
+      const input = document.getElementById("search-input");
+      if (document.activeElement === input) renderSearchDropdown();
+      else input.focus();
+    });
+    dd.hidden = false;
+    return;
+  }
+  renderCourses();
   const tokenGroups = expandQueryTokenGroups(raw);
   const rawTokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
   const highlightTerms = Array.from(new Set([...rawTokens, ...tokenGroups.flat()]));
@@ -1459,7 +1473,8 @@ async function init() {
   });
   searchEl.addEventListener("input", () => {
     query = searchEl.value;
-    renderCourses();
+    if (!DATA) return;
+    if (!query.trim() || !SEARCH_INDEX) renderCourses();
     renderSearchDropdown();
   });
   searchEl.addEventListener("keydown", e => {
@@ -1669,10 +1684,13 @@ async function init() {
     <span>${esc(dateOnly)}</span>
   `;
 
+  // A visitor may already have typed while the manifest was loading.
+  query = searchEl.value;
   renderCoursePills();
   renderCourses();
   syncTopRule();
   ensureSearchIndex();
+  if (query.trim() && document.activeElement === searchEl) renderSearchDropdown();
   // The same history traversal may emit both popstate and hashchange.
   window.addEventListener("hashchange", openFromHash);
   openFromHash();
