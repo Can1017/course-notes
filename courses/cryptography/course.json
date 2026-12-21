@@ -1,6 +1,15 @@
 {
   "id": "cryptography",
-  "name": "密码学基础（应用密码学）",
+  "name": "应用密码学",
+  "aliases": ["密码学基础"],
+  "sectionAliases": {
+    "s-e77a846a": "s-4bdcfaab",
+    "s-40b853d7": "s-98022436",
+    "s-ac0c82b1": "s-28197b7d",
+    "s-9706e29c": "s-4f56bc21",
+    "s-01debd26": "s-07e3555e",
+    "s-75f5dec5": "s-6f748ec6"
+  },
   "category": "专业课",
   "theme": "teal",
   "icon": "lock",
@@ -9,21 +18,24 @@
   "docs": [
     {
       "id": "crypto-full-handbook",
+      "requireToc": true,
+      "answerGroups": [8, 5, 4, 2],
       "featured": true,
       "docType": "handbook",
       "badge": "合订全本",
-      "title": "密码学基础 · 复习全书汇总",
-      "subtitle": "按考纲速记卡、核心考点精讲、经典计算与协议设计精解、闭卷模拟预测卷与解析的顺序合订，含可点击目录与 6 张教学配图（第 3/5/6/7 讲暂缺课件，已按参考笔记与标准教材补齐并标注）。",
+      "title": "应用密码学 · 复习全书汇总",
+      "subtitle": "按复习速记卡、核心考点精讲、经典计算与协议设计精解、闭卷模拟预测卷与解析的顺序合订，含可点击目录与 6 张教学配图（第 3/5/6/7 讲暂缺课件，已按参考笔记与标准教材补齐并标注）。",
       "md": "密码学基础_期末复习全书汇总.md",
       "pdf": "密码学基础_期末复习全书汇总.pdf",
       "buildFromMd": true,
       "balance": true,
       "slug": "cryptography/full-handbook.pdf",
-      "downloadName": "密码学基础_期末复习全书汇总.pdf",
+      "downloadName": "应用密码学_期末复习全书汇总.pdf",
       "note": "全 15 讲 · 6 张配图 · 含协议设计"
     },
     {
       "id": "crypto-core-notes",
+      "requireToc": true,
       "featured": false,
       "docType": "notes",
       "badge": "核心讲义",
@@ -34,11 +46,12 @@
       "buildFromMd": true,
       "balance": true,
       "slug": "cryptography/01-core-notes.pdf",
-      "downloadName": "密码学基础_核心考点精讲.pdf",
+      "downloadName": "应用密码学_核心考点精讲.pdf",
       "note": "全 7 章 · 6 张配图 · 覆盖 15 讲"
     },
     {
       "id": "crypto-problems",
+      "requireToc": true,
       "featured": false,
       "docType": "homework",
       "badge": "题型精解",
@@ -49,22 +62,23 @@
       "buildFromMd": true,
       "balance": true,
       "slug": "cryptography/02-problems-protocols.pdf",
-      "downloadName": "密码学基础_计算证明与协议设计精解.pdf",
+      "downloadName": "应用密码学_计算证明与协议设计精解.pdf",
       "note": "14 道精解 · 含作业四与协议设计"
     },
     {
       "id": "crypto-mock-exam",
+      "answerGroups": [8, 5, 4, 2],
       "featured": false,
       "docType": "exam",
       "badge": "模拟自测",
       "title": "模拟预测卷与参考解析",
-      "subtitle": "按概念填空 10%、名词解释 20%、简答与计算 40%、协议与程序设计 30% 命制，答案另页，网页端支持逐题折叠自测。",
+      "subtitle": "本卷按概念填空 10%、名词解释 20%、简答与计算 40%、协议与程序设计 30% 命制，答案另页，网页端支持19 道题独立折叠自测。",
       "md": "03_模拟预测卷/密码学基础_期末闭卷模拟预测卷与解析.md",
       "pdf": "03_模拟预测卷/密码学基础_期末闭卷模拟预测卷与解析.pdf",
       "buildFromMd": true,
       "balance": true,
       "slug": "cryptography/03-mock-exam.pdf",
-      "downloadName": "密码学基础_期末闭卷模拟预测卷与解析.pdf",
+      "downloadName": "应用密码学_期末闭卷模拟预测卷与解析.pdf",
       "note": "四大题型 · 100 分 · 答案另页"
     },
     {
@@ -72,14 +86,14 @@
       "featured": false,
       "docType": "cheatsheet",
       "badge": "速记卡",
-      "title": "考纲总览与考前速记卡",
+      "title": "复习索引与考前速记卡",
       "subtitle": "15 讲课件覆盖与缺失清单、全课程密码算法参数速查表、核心公式汇总与高频易错辨析。",
       "md": "04_考前指南与速记/密码学基础_考纲总览与考前速记卡.md",
       "pdf": "04_考前指南与速记/密码学基础_考纲总览与考前速记卡.pdf",
       "buildFromMd": true,
       "balance": true,
       "slug": "cryptography/04-cheat-sheet.pdf",
-      "downloadName": "密码学基础_考纲总览与考前速记卡.pdf",
+      "downloadName": "应用密码学_复习索引与考前速记卡.pdf",
       "note": "算法参数总表 · 核心公式 · 易错辨析"
     }
   ]

@@ -14,6 +14,7 @@ import argparse
 import datetime as dt
 import hashlib
 import html as html_lib
+from html.parser import HTMLParser
 import json
 import os
 import pathlib
@@ -153,13 +154,11 @@ def audit_built_pdfs(config: dict, skill_dir: pathlib.Path) -> None:
     """Print a concise PDF pagination & visual audit summary for every course PDF."""
     scripts_dir = skill_dir / "scripts"
     if not (scripts_dir / "pdf_audit.py").is_file():
-        return
+        raise FileNotFoundError("缺少 PDF 检查工具")
     if str(scripts_dir) not in sys.path:
         sys.path.insert(0, str(scripts_dir))
-    try:
-        from pdf_audit import audit as audit_pdf  # type: ignore
-    except Exception:
-        return
+    from pdf_audit import audit as audit_pdf
+    failures = []
 
     print("\n[audit] PDF quality summary:")
     for course in config.get("courses", []):
@@ -169,6 +168,12 @@ def audit_built_pdfs(config: dict, skill_dir: pathlib.Path) -> None:
             if not pdf_path.is_file():
                 continue
             rep = audit_pdf(pdf_path)
+            for row in rep["pages"]:
+                for warning in row["warnings"]:
+                    if warning.startswith(("异常字符", "页面渲染近乎全白", "文内链接目标无效", "内容可能超出纸面", "可能缺字")):
+                        failures.append(f"{doc['id']} p.{row['page']} {warning}")
+            if doc.get("requireToc") and not rep["internal_links"]:
+                failures.append(f"{doc['id']} 缺少目录跳转")
             warns = [
                 f"p.{row['page']}:{'/'.join(row['warnings'])}"
                 for row in rep["pages"]
@@ -178,6 +183,9 @@ def audit_built_pdfs(config: dict, skill_dir: pathlib.Path) -> None:
             print(
                 f"  - {doc['id']}: {rep['total']} pages, {rep['links']} links -> {status}"
             )
+
+    if failures:
+        raise RuntimeError("PDF 发布检查失败\n" + "\n".join(failures))
 
 
 def preprocess_md_for_web(md_text: str) -> str:
@@ -248,7 +256,60 @@ def _stable_heading_id(plain_title: str, seen: dict[str, int]) -> str:
     return base if cnt == 1 else f"{base}-{cnt}"
 
 
-def wrap_exam_answers_collapsible(html_body: str, doc_type: str) -> str:
+class _AnswerItems(HTMLParser):
+    """Return source offsets of top-level list items without flattening nested lists."""
+
+    def __init__(self, source):
+        super().__init__()
+        self.lines = [0, *(m.end() for m in re.finditer("\n", source))]
+        self.depth = 0
+        self.starts = []
+        self.feed(source)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("ol", "ul"):
+            self.depth += 1
+        elif tag == "li" and self.depth == 1:
+            line, col = self.getpos()
+            self.starts.append(self.lines[line - 1] + col)
+
+    def handle_endtag(self, tag):
+        if tag in ("ol", "ul"):
+            self.depth -= 1
+
+
+def _question_parts(source, expected):
+    """Split an opted-in answer group by numbered H3s or a single top-level OL."""
+    subheads = list(re.finditer(r"<h3\b[^>]*>\s*(\d+\.\d+)\s", source))
+    if subheads:
+        offsets = [m.start() for m in subheads] + [len(source)]
+        units = [(m[1], source[offsets[i]:offsets[i + 1]]) for i, m in enumerate(subheads)]
+    else:
+        ordered = re.fullmatch(r'\s*<ol\b[^>]*>(.*)</ol>\s*', source, re.S)
+        if not ordered:
+            raise ValueError("逐题自测需要三级题号或有序列表")
+        body = ordered[1]
+        offsets = _AnswerItems(source).starts
+        parts = [n - ordered.start(1) for n in offsets] + [len(body)]
+        units = [(f"第 {i + 1} 题", f'<ol start="{i + 1}">{body[a:b]}</ol>')
+                 for i, (a, b) in enumerate(zip(parts, parts[1:]))]
+    if len(units) != expected or (subheads and source[:offsets[0]].strip()):
+        raise ValueError(f"答案分组异常，预期 {expected} 道，解析出 {len(units)} 道")
+    return units
+
+
+def _answer_card(label, body):
+    return (
+        '<details class="exam-q-answer">\n'
+        f'  <summary class="exam-q-summary"><span class="exam-q-title">{html_lib.escape(label)}</span>'
+        '<span class="exam-q-hint"><span class="ea-closed">展开本题解析</span><span class="ea-open">收起</span></span></summary>\n'
+        f'  <div class="exam-q-body">{body}</div>\n'
+        '</details>\n'
+    )
+
+
+def wrap_exam_answers_collapsible(html_body: str, doc_type: str, answer_groups=None) -> str:
     """Wrap the reference-answer section (and each per-question H2 answer) in collapsed <details>."""
     if doc_type not in ("exam", "handbook"):
         return html_body
@@ -258,12 +319,16 @@ def wrap_exam_answers_collapsible(html_body: str, doc_type: str) -> str:
     )
     m = pat.search(html_body)
     if not m:
+        if answer_groups:
+            raise ValueError("缺少答案标题")
         return html_body
     start = m.start()
     before = html_body[:start]
     answers_html = html_body[start:]
 
     h2_matches = list(re.finditer(r'(<h2\b[^>]*>[\s\S]*?</h2>)', answers_html))
+    if answer_groups and len(h2_matches) != len(answer_groups):
+        raise ValueError("答案大题数量与配置不一致")
     if h2_matches:
         parts = [answers_html[:h2_matches[0].start()]]
         parts.append(
@@ -276,14 +341,12 @@ def wrap_exam_answers_collapsible(html_body: str, doc_type: str) -> str:
             seg_start = hm.start()
             seg_end = h2_matches[idx + 1].start() if idx + 1 < len(h2_matches) else len(answers_html)
             seg_html = answers_html[seg_start:seg_end]
-            h2_plain = _html_to_plain_text(hm.group(1), max_len=80)
-            parts.append(
-                '<details class="exam-q-answer">\n'
-                f'  <summary class="exam-q-summary"><span class="exam-q-title">{html_lib.escape(h2_plain)}</span>'
-                '<span class="exam-q-hint"><span class="ea-closed">展开本题解析</span><span class="ea-open">收起</span></span></summary>\n'
-                f'  <div class="exam-q-body">{seg_html}</div>\n'
-                '</details>\n'
-            )
+            if answer_groups:
+                parts.append(hm.group(1))
+                for label, body in _question_parts(answers_html[hm.end():seg_end], answer_groups[idx]):
+                    parts.append(_answer_card(label, body))
+            else:
+                parts.append(_answer_card(_html_to_plain_text(hm.group(1), max_len=80), seg_html))
         answers_inner = "".join(parts)
     else:
         answers_inner = answers_html
@@ -312,6 +375,7 @@ def compile_markdown_to_web_html(
     doc_type: str,
     dist_dir: pathlib.Path,
     pandoc_bin: str,
+    answer_groups=None,
 ) -> tuple[str, list[dict], list[dict]]:
     """Compile Markdown to HTML fragment with Scheme-D callouts, deduplicated assets, TOC & full-text sections."""
     md_src = preprocess_md_for_web(md_path.read_text(encoding="utf-8"))
@@ -393,7 +457,7 @@ def compile_markdown_to_web_html(
                 "body": full_body,
             })
 
-    html_body = wrap_exam_answers_collapsible(html_body, doc_type)
+    html_body = wrap_exam_answers_collapsible(html_body, doc_type, answer_groups)
 
     out_file = dist_dir / "articles" / course_id / f"{doc_id}.html"
     out_file.parent.mkdir(parents=True, exist_ok=True)
@@ -564,7 +628,7 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str, skill_dir: p
                 entry["sourceUrl"] = f"{repo_url}/blob/main/{rel_md}"
                 if md_path.is_file():
                     html_url, toc, sections = compile_markdown_to_web_html(
-                        md_path, course["id"], doc["id"], entry["docType"], dist_dir, pandoc_bin
+                        md_path, course["id"], doc["id"], entry["docType"], dist_dir, pandoc_bin, doc.get("answerGroups")
                     )
                     entry["htmlUrl"] = html_url
                     entry["toc"] = toc
@@ -573,6 +637,7 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str, skill_dir: p
                         search_index.append({
                             "courseId": course["id"],
                             "courseName": course["name"],
+                            "aliases": course.get("aliases", []),
                             "courseTheme": course.get("theme", "indigo"),
                             "docId": doc["id"],
                             "docTitle": doc["title"],
@@ -587,6 +652,7 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str, skill_dir: p
                             search_index.append({
                                 "courseId": course["id"],
                                 "courseName": course["name"],
+                                "aliases": course.get("aliases", []),
                                 "courseTheme": course.get("theme", "indigo"),
                                 "docId": doc["id"],
                                 "docTitle": doc["title"],
@@ -602,6 +668,8 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str, skill_dir: p
             {
                 "id": course["id"],
                 "name": course["name"],
+                "aliases": course.get("aliases", []),
+                "sectionAliases": course.get("sectionAliases", {}),
                 "category": course.get("category", ""),
                 "theme": course.get("theme", "indigo"),
                 "icon": course.get("icon", "book"),

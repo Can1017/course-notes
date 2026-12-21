@@ -52,6 +52,7 @@ let proseSize = parseInt(localStorage.getItem("notes-prose-size") || "16", 10);
 let tocWidth = parseInt(localStorage.getItem("notes-toc-width") || "256", 10);
 let articleCache = new Map();
 let tocObserver = null;
+let widthObserver = null;
 
 // PDF.js Book Desk state
 let pdfjsLibPromise = null;
@@ -152,7 +153,7 @@ function renderCoursePills() {
 
 function matchesQuery(course, doc, q) {
   if (!q) return true;
-  const hay = [course.name, course.category, course.summary, doc.title, doc.badge, doc.note, ...(doc.tags || [])].join(" ").toLowerCase();
+  const hay = [course.name, ...(course.aliases || []), course.category, course.summary, doc.title, doc.badge, doc.note, ...(doc.tags || [])].join(" ").toLowerCase();
   if (hay.includes(q)) return true;
   if (Array.isArray(SEARCH_INDEX)) {
     const tokenGroups = expandQueryTokenGroups(q);
@@ -167,7 +168,7 @@ function matchesQuery(course, doc, q) {
 
 function courseMatchesQuery(course, q) {
   if (!q) return true;
-  const hay = [course.name, course.category, course.summary].join(" ").toLowerCase();
+  const hay = [course.name, ...(course.aliases || []), course.category, course.summary].join(" ").toLowerCase();
   if (hay.includes(q)) return true;
   return course.docs.some(d => matchesQuery(course, d, q));
 }
@@ -406,7 +407,8 @@ function openReader(courseId, docId, preferredMode, targetSectionId, explicitPdf
 
   curCourse = found.course;
   curDoc = found.doc;
-  pendingSectionId = targetSectionId || "";
+  const sections = curCourse.sectionAliases || {};
+  pendingSectionId = Object.hasOwn(sections, targetSectionId) ? sections[targetSectionId] : (targetSectionId || "");
   pendingPdfPage = (Number.isFinite(explicitPdfPage) && explicitPdfPage >= 1) ? explicitPdfPage : 0;
   activeSectionId = pendingSectionId;
   const hasWeb = !!curDoc.htmlUrl;
@@ -487,6 +489,7 @@ function closeReader(fromHash) {
 }
 
 function cleanupObservers() {
+  if (widthObserver) { widthObserver.disconnect(); widthObserver = null; }
   if (tocObserver) { tocObserver.disconnect(); tocObserver = null; }
   if (streamObserver) { streamObserver.disconnect(); streamObserver = null; }
   if (streamScrollCleanup) { streamScrollCleanup(); streamScrollCleanup = null; }
@@ -529,7 +532,8 @@ function applyReaderMode(mode, updateUrl) {
   document.getElementById("web-sep").style.display = isWeb ? "" : "none";
 
   document.getElementById("reader-viewport").scrollTop = 0;
-  if (updateUrl) syncHash();
+  // The PDF loader owns the URL until the requested page is validated.
+  if (updateUrl && isWeb) syncHash();
 
   if (isWeb) {
     loadWebArticle();
@@ -559,6 +563,42 @@ function scrollToArticleSection(prose, sectionId, instant) {
 }
 
 /* ---------- MODE 3: WEB ARTICLE LOADER + KATEX + TOC SPY ---------- */
+function watchWideContent(prose) {
+  // Only give oversized KaTeX runs a scroll box. Short expressions stay inline.
+  const math = [...prose.querySelectorAll(".math.inline")];
+  const tables = [...prose.querySelectorAll(".table-wrap")];
+  const displays = [...prose.querySelectorAll(".katex-display")];
+  const update = () => {
+    const wide = math.map(el => {
+      const width = el.parentElement.clientWidth;
+      return width > 0 && [...el.querySelectorAll(".katex-html > .base")]
+        .some(run => run.getBoundingClientRect().width > width - 2);
+    });
+    const overflow = tables.map(el => el.scrollWidth > el.clientWidth + 1);
+    const longDisplays = displays.map(el => el.scrollWidth > el.clientWidth + 1);
+    displays.forEach((el, i) => {
+      el.classList.toggle("wide-display", longDisplays[i]);
+      if (longDisplays[i]) el.tabIndex = 0;
+      else el.removeAttribute("tabindex");
+    });
+    math.forEach((el, i) => {
+      el.classList.toggle("wide-math", wide[i]);
+      if (wide[i]) el.tabIndex = 0;
+      else el.removeAttribute("tabindex");
+    });
+    tables.forEach((el, i) => {
+      el.classList.toggle("wide-table", overflow[i]);
+      if (overflow[i]) el.tabIndex = 0;
+      else el.removeAttribute("tabindex");
+    });
+  };
+  update();
+  if (window.ResizeObserver) {
+    widthObserver = new ResizeObserver(update);
+    widthObserver.observe(prose);
+  }
+}
+
 async function loadWebArticle() {
   cleanupObservers();
   const reqToken = ++webLoadToken;
@@ -640,13 +680,15 @@ async function loadWebArticle() {
 
     // Bind per-question expand/collapse-all button inside exam answers
     prose.querySelectorAll(".exam-q-toggle-all").forEach(btn => {
+      const cards = [...btn.closest(".exam-answers-body").querySelectorAll(".exam-q-answer")];
       btn.addEventListener("click", () => {
-        const container = btn.closest(".exam-answers-body") || prose;
-        const cards = Array.from(container.querySelectorAll("details.exam-q-answer"));
         const shouldOpen = cards.some(c => !c.open);
         cards.forEach(c => { c.open = shouldOpen; });
         btn.textContent = shouldOpen ? "收起全部解析" : "展开全部解析";
       });
+      cards.forEach(card => card.addEventListener("toggle", () => {
+        btn.textContent = cards.every(c => c.open) ? "收起全部解析" : "展开全部解析";
+      }));
     });
 
     // Render KaTeX formulas on Pandoc .math.inline / .math.display spans
@@ -659,6 +701,8 @@ async function loadWebArticle() {
         } catch (_) {}
       });
     }
+
+    watchWideContent(prose);
 
     // Scroll directly to search-jumped / URL-hashed section if requested
     if (targetSec) {
@@ -700,7 +744,7 @@ async function getPdfJs() {
 }
 
 function pdfProgressKey(doc) {
-  return `notes-pdf-page:${doc.pdfUrl}`;
+  return `notes-pdf-page:${doc.pdfUrl}:${doc.pdfSha256 || "legacy"}`;
 }
 
 function savePdfPage(pageNum) {
@@ -799,7 +843,7 @@ function renderPdfToc() {
 function highlightPdfToc() {
   if (!pdfOutlineItems.length) return;
   const isSpread = pdfViewMode === "spread" && window.innerWidth >= 960;
-  const maxVisible = isSpread ? Math.min(pdfDoc?.numPages || pdfPage, pdfPage + 1) : pdfPage;
+  const maxVisible = isSpread ? Math.min(pdfDoc?.numPages || pdfPage, pdfPage + pdfPage % 2) : pdfPage;
   let activeIdx = 0;
   for (let i = 0; i < pdfOutlineItems.length; i++) {
     if (pdfOutlineItems[i].page <= maxVisible) activeIdx = i;
@@ -835,8 +879,9 @@ async function loadPdfDesk() {
   if (explicitPg >= 1) {
     pdfPage = explicitPg;
   } else {
-    const saved = parseInt(localStorage.getItem(pdfProgressKey(docSnap)) || "1", 10);
-    pdfPage = Number.isFinite(saved) && saved >= 1 ? saved : 1;
+    let saved = 1;
+    try { saved = Number(localStorage.getItem(pdfProgressKey(docSnap))); } catch (_) {}
+    pdfPage = Number.isInteger(saved) && saved >= 1 ? saved : 1;
   }
   pdfZoom = 1.0;
   if (window.innerWidth < 960) {
@@ -869,6 +914,7 @@ async function loadPdfDesk() {
       pdfOutlineItems = outline;
     }
     if (pdfPage > pdfDoc.numPages) pdfPage = 1;
+    savePdfPage(pdfPage);
     status.style.display = "none";
     syncPdfControls();
     syncHash();
@@ -1000,7 +1046,7 @@ async function renderPdfView() {
   if (useSpread) {
     const leftPage = pdfPage % 2 === 0 ? pdfPage - 1 : pdfPage;
     const rightPage = leftPage + 1 <= pdfDoc.numPages ? leftPage + 1 : null;
-    pdfPage = leftPage;
+    // Keep the selected even page in the URL when it is the right-hand sheet.
     savePdfPage(pdfPage);
     syncPdfControls();
     syncHash();
@@ -1165,8 +1211,9 @@ async function renderPdfView() {
 function stepPdfPage(delta) {
   if (!pdfDoc) return;
   const isSpread = pdfViewMode === "spread" && window.innerWidth >= 960;
-  const step = isSpread ? delta * 2 : delta;
-  const next = Math.max(1, Math.min(pdfDoc.numPages, pdfPage + step));
+  const anchor = isSpread && pdfPage % 2 === 0 ? pdfPage - 1 : pdfPage;
+  const next = anchor + (isSpread ? delta * 2 : delta);
+  if (next < 1 || next > pdfDoc.numPages) return;
   if (next === pdfPage) return;
   pdfPage = next;
   if (isSpread) {
@@ -1302,7 +1349,7 @@ async function renderSearchDropdown() {
   for (const item of index) {
     const titleL = (item.title || "").toLowerCase();
     const docL = (item.docTitle || "").toLowerCase();
-    const courseL = (item.courseName || "").toLowerCase();
+    const courseL = [item.courseName, ...(item.aliases || [])].join(" ").toLowerCase();
     const bodyRaw = item.body || item.snippet || "";
     const bodyL = bodyRaw.toLowerCase();
     const hay = `${titleL} ${docL} ${courseL} ${bodyL}`;
@@ -1586,8 +1633,7 @@ async function init() {
     });
   }
 
-  window.addEventListener("hashchange", openFromHash);
-  window.addEventListener("popstate", openFromHash);
+
 
   const resp = await fetch("manifest.json", { cache: "no-cache" });
   DATA = await resp.json();
@@ -1627,6 +1673,8 @@ async function init() {
   renderCourses();
   syncTopRule();
   ensureSearchIndex();
+  // The same history traversal may emit both popstate and hashchange.
+  window.addEventListener("hashchange", openFromHash);
   openFromHash();
 }
 

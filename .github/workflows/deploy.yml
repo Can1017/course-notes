@@ -48,7 +48,7 @@ jobs:
       - name: Clone pinned cn-doc-typeset skill
         if: steps.mode.outputs.rebuild == 'true'
         run: |
-          SKILL_SHA="2d45b3ff6a9bb10b18e40f873d7c62dc8309b10b"
+          SKILL_SHA="788297b5dc233860921add71aaf629eaf5d3ac15"
           git init /tmp/cn-doc-typeset
           git -C /tmp/cn-doc-typeset remote add origin https://github.com/Can1017/cn-doc-typeset.git
           git -C /tmp/cn-doc-typeset fetch --depth 1 origin "$SKILL_SHA"
@@ -91,6 +91,11 @@ jobs:
           else
             /tmp/docvenv/bin/python scripts/build_site.py --dist dist
           fi
+
+      - name: Check reader and publication files
+        run: |
+          node --check web/app.js
+          /tmp/docvenv/bin/python tests/check_site.py dist
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5

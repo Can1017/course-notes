@@ -1622,6 +1622,30 @@ footer a:hover { color: var(--ink); border-bottom-color: var(--ink); }
   padding: 6px 0;
 }
 
+/* Keep the scroll region inside nested lists and answer cards. */
+.prose .wide-math {
+  display: block;
+  max-width: 100%;
+  padding-block: .25em;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  text-align: left;
+}
+.prose .wide-math .katex { white-space: nowrap; }
+.prose .wide-table::before, .prose :is(.wide-math, .wide-display)::after {
+  content: "↔ 左右滑动查看完整表格";
+  position: sticky;
+  left: 0;
+  display: block;
+  width: fit-content;
+  color: var(--muted);
+  font: 12px/1.8 var(--sans);
+  text-align: left;
+}
+.prose :is(.wide-math, .wide-display)::after { content: "↔ 左右滑动查看完整公式"; }
+.prose .exam-q-body code { overflow-wrap: anywhere; }
+.prose .exam-q-body > h3:first-child { margin-top: 0; }
+
 /* Section jump flash highlight */
 .prose .sec-flash {
   background: var(--r-soft, rgba(29, 58, 122, 0.12));
@@ -2172,4 +2196,12 @@ html[data-theme="dark"] .pdf-desk.night-paper .pdf-sheet {
   .rb-doc-select { display: none; }
   .prose table { min-width: 480px; }
   .pdf-stage { padding: 12px 8px 48px; }
+}
+
+
+@media (max-width: 560px) {
+  .prose .exam-answers-body { padding: 12px 9px; }
+  .prose .exam-q-body { padding: 12px 10px; }
+  .prose .exam-q-body :is(ol, ul) { padding-left: 1.3em; }
+  .prose .exam-q-body p { text-align: left; }
 }

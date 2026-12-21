@@ -2,7 +2,6 @@
 """Assemble the 4-in-1 Cryptography review compendium Markdown from its 4 standalone modules."""
 from __future__ import annotations
 
-import datetime as dt
 import pathlib
 import re
 
@@ -37,7 +36,7 @@ def assemble() -> pathlib.Path:
         (COURSE_DIR / "04_考前指南与速记/密码学基础_考纲总览与考前速记卡.md").read_text(encoding="utf-8")
     )
     p0 = shift_headings(p0, 1)
-    p0 = "# 导读篇　考纲覆盖清单、算法参数总表与速记卡\n\n" + p0
+    p0 = "# 导读篇　复习索引、算法参数总表与速记卡\n\n" + p0
 
     p1 = strip_frontmatter(
         (COURSE_DIR / "01_复习资料/密码学基础_核心考点精讲.md").read_text(encoding="utf-8")
@@ -62,7 +61,7 @@ def assemble() -> pathlib.Path:
         "# 题型精解三　双线性对、同态加密与秘密共享",
     )
     p2 = p2.replace(
-        "# 第四部分　高频大题：密码程序设计接口与安全云网盘协议设计",
+        "# 第四部分　综合练习：密码程序设计接口与安全云网盘协议设计",
         "# 题型精解四　密码程序设计接口与安全云网盘协议",
     )
 
@@ -81,14 +80,16 @@ def assemble() -> pathlib.Path:
     if note_m:
         p3 = note_m.group(2).replace("\n\n## 一、", f"\n\n{note_m.group(1)}\n## 一、", 1)
 
-    tz_bj = dt.timezone(dt.timedelta(hours=8))
-    today = dt.datetime.now(tz_bj).strftime("%Y-%m-%d")
+    # Derive the edition date from the sources. Unrelated site rebuilds keep it stable.
+    dates = [m[1] for path in COURSE_DIR.glob("0*/*.md")
+             if (m := re.search(r"(?m)^date: (\d{4}-\d{2}-\d{2})$", path.read_text(encoding="utf-8")))]
+    revision = max(dates, default="")
     frontmatter = f"""---
-title: 《密码学基础》期末复习全书汇总
-subtitle: 考纲速记 · 核心精讲 · 计算证明与协议精解 · 闭卷模拟预测卷
+title: 《应用密码学》期末复习全书汇总
+subtitle: 考前速记 · 核心精讲 · 计算证明与协议精解 · 闭卷模拟预测卷
 author: 课程复习整理
 org: 北京大学软件与微电子学院 · 2026 秋
-date: {today}
+date: {revision}
 preset: notes
 cover: true
 ---
