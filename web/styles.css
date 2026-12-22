@@ -60,7 +60,7 @@
   --plum-cover-2: #602d75;
   --plum-accent: #dfb8f2;
 
-  /* Callout Scheme-D palettes (matching cn-doc-typeset surface style) */
+  /* Callout Scheme-D palettes (matching doc-typeset surface style) */
   --co-note-ink: #2c4a7e;      --co-note-bg: #f1f3f8;
   --co-tip-ink: #1f6e5c;       --co-tip-bg: #eef5f3;
   --co-important-ink: #3a357a; --co-important-bg: #f2f1f9;
@@ -1458,7 +1458,7 @@ footer a:hover { color: var(--ink); border-bottom-color: var(--ink); }
   border-bottom: 1px solid currentColor;
 }
 
-/* Prose styling (matching cn-doc-typeset editorial polish + Scheme D callouts) */
+/* Prose styling (matching doc-typeset editorial polish + Scheme D callouts) */
 .prose {
   font-size: var(--prose-size, 16px);
   line-height: 1.84;

@@ -2,7 +2,7 @@
 """Multi-course review portal builder (modular per-course architecture):
 1. Loads site.json and discovers courses/*/course.json (respecting site.json courseOrder).
 2. Runs optional per-course preBuild hooks (e.g. compendium assembly) and rebuilds Markdown-backed PDFs
-   via cn-doc-typeset (supporting --balance global + local per-section pagination).
+   via doc-typeset (supporting --balance global + local per-section pagination).
 3. Compiles Markdown-backed docs into Web-Reading HTML fragments with stable heading anchors,
    content-hash deduplicated figure assets, per-question collapsible exam answers, and full-text search index.
 4. Bundles self-hosted PDF.js & KaTeX into dist/vendor/ and copies static frontend files from web/.
@@ -125,7 +125,7 @@ def run_declarative_compendium(course_dir: pathlib.Path, comp: dict) -> None:
 def rebuild_markdown_docs(config: dict, skill_dir: pathlib.Path, python_cmd: list[str]) -> None:
     build_script = skill_dir / "scripts" / "build_doc.py"
     if not build_script.exists():
-        raise FileNotFoundError(f"build_doc.py not found at {build_script}")
+        raise FileNotFoundError(f"Missing {build_script}. Set DOC_TYPESET_DIR or --skill-dir to skills/doc-typeset.")
 
     for course in config.get("courses", []):
         cdir: pathlib.Path = course["_dir"]
@@ -712,13 +712,34 @@ def build_dist(config: dict, dist_dir: pathlib.Path, repo_url: str, skill_dir: p
     )
 
 
+def resolve_skill_dir(explicit: str | None = None) -> pathlib.Path:
+    """Allow a standalone installation or the multi-skill checkout."""
+    if explicit:
+        root = pathlib.Path(explicit).expanduser()
+        candidates = [root, root / "skills/doc-typeset"]
+    else:
+        candidates = [pathlib.Path.home() / d / "doc-typeset" for d in (
+            ".codex/skills", ".agents/skills", ".gemini/config/skills",
+            ".claude/skills", ".cursor/skills",
+        )]
+        candidates.extend([
+            ROOT.parent / "typeset-skills/skills/doc-typeset",
+            ROOT.parent.parent / "typeset-skills/skills/doc-typeset",
+            pathlib.Path.home() / ".gemini/config/skills/cn-doc-typeset",
+        ])
+    for candidate in candidates:
+        if (candidate / "scripts/build_doc.py").is_file():
+            return candidate.resolve()
+    return candidates[0].resolve()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build multi-course PDFs and static portal dist/")
-    parser.add_argument("--rebuild-pdfs", action="store_true", help="Recompile Markdown-backed PDFs via cn-doc-typeset")
+    parser.add_argument("--rebuild-pdfs", action="store_true", help="Recompile Markdown-backed PDFs via doc-typeset")
     parser.add_argument(
         "--skill-dir",
-        default=os.environ.get("CN_DOC_TYPESET_DIR", "/Users/lc/.gemini/config/skills/cn-doc-typeset"),
-        help="Path to cn-doc-typeset repository",
+        default=os.environ.get("DOC_TYPESET_DIR") or os.environ.get("CN_DOC_TYPESET_DIR"),
+        help="Path to skills/doc-typeset or typeset-skills repository",
     )
     parser.add_argument(
         "--python-bin",
@@ -734,14 +755,14 @@ def main() -> None:
     args = parser.parse_args()
 
     config = load_portal_config()
-    skill_path = pathlib.Path(args.skill_dir)
+    skill_path = resolve_skill_dir(args.skill_dir)
 
     if args.rebuild_pdfs:
         py_cmd = [args.python_bin] if args.python_bin else ["uv", "run", "--with", "typst", "--with", "pymupdf", "python3"]
         rebuild_markdown_docs(config, skill_path, py_cmd)
         audit_built_pdfs(config, skill_path)
 
-    build_dist(config, pathlib.Path(args.dist), args.repo_url.rstrip("/"), skill_dir=skill_path)
+    build_dist(config, pathlib.Path(args.dist), args.repo_url.rstrip("/"), skill_dir=skill_path if args.rebuild_pdfs else None)
 
 
 if __name__ == "__main__":

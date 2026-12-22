@@ -4,12 +4,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      rebuild_pdfs:
-        description: "Recompile Markdown-backed PDFs via latest cn-doc-typeset"
-        required: false
-        default: true
-        type: boolean
 
 permissions:
   contents: read
@@ -28,13 +22,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Decide whether to rebuild Markdown PDFs
-        id: mode
-        run: |
-          echo "rebuild=true" >> "$GITHUB_OUTPUT"
-
       - name: Install CJK, STIX Math & LXGW WenKai fonts for Typst PDF compilation
-        if: steps.mode.outputs.rebuild == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-liberation fonts-stix
@@ -45,14 +33,13 @@ jobs:
             "https://github.com/lxgw/LxgwWenKai/releases/latest/download/LXGWWenKai-Medium.ttf" || true
           fc-cache -f || true
 
-      - name: Clone pinned cn-doc-typeset skill
-        if: steps.mode.outputs.rebuild == 'true'
+      - name: Clone pinned typeset-skills
         run: |
-          SKILL_SHA="788297b5dc233860921add71aaf629eaf5d3ac15"
-          git init /tmp/cn-doc-typeset
-          git -C /tmp/cn-doc-typeset remote add origin https://github.com/Can1017/cn-doc-typeset.git
-          git -C /tmp/cn-doc-typeset fetch --depth 1 origin "$SKILL_SHA"
-          git -C /tmp/cn-doc-typeset checkout --detach FETCH_HEAD
+          SKILL_SHA="fd618565d78921e906cc0c4e6dde6c86818daf83"
+          git init /tmp/typeset-skills
+          git -C /tmp/typeset-skills remote add origin https://github.com/Can1017/typeset-skills.git
+          git -C /tmp/typeset-skills fetch --depth 1 origin "$SKILL_SHA"
+          git -C /tmp/typeset-skills checkout --detach FETCH_HEAD
 
       - name: Setup Node.js and install vendor reader assets (PDF.js & KaTeX)
         uses: actions/setup-node@v7
@@ -71,30 +58,23 @@ jobs:
       - name: Prepare Python dependencies
         run: |
           uv venv --python 3.12 /tmp/docvenv
-          if [ "${{ steps.mode.outputs.rebuild }}" = "true" ]; then
-            uv pip install --python /tmp/docvenv/bin/python pypandoc-binary typst pypdf pymupdf
-          else
-            uv pip install --python /tmp/docvenv/bin/python pypandoc-binary pypdf
-          fi
+          uv pip install --python /tmp/docvenv/bin/python pypandoc-binary typst pypdf pymupdf
           /tmp/docvenv/bin/python -c 'import pypandoc; print("PANDOC_BIN=" + pypandoc.get_pandoc_path())' >> "$GITHUB_ENV"
 
       - name: Build course PDFs and static portal dist/
         env:
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
-          if [ "${{ steps.mode.outputs.rebuild }}" = "true" ]; then
-            /tmp/docvenv/bin/python scripts/build_site.py \
-              --rebuild-pdfs \
-              --skill-dir /tmp/cn-doc-typeset \
-              --python-bin /tmp/docvenv/bin/python \
-              --dist dist
-          else
-            /tmp/docvenv/bin/python scripts/build_site.py --dist dist
-          fi
+          /tmp/docvenv/bin/python scripts/build_site.py \
+            --rebuild-pdfs \
+            --skill-dir /tmp/typeset-skills/skills/doc-typeset \
+            --python-bin /tmp/docvenv/bin/python \
+            --dist dist
 
       - name: Check reader and publication files
         run: |
           node --check web/app.js
+          /tmp/docvenv/bin/python tests/test_skill_path.py
           /tmp/docvenv/bin/python tests/check_site.py dist
 
       - name: Setup GitHub Pages

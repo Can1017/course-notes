@@ -4,7 +4,7 @@
 
 - **在线主页（唯一权威发布版，推送自动更新）**：<https://can1017.github.io/course-notes/>
 - **已收录课程**：
-  1. **《算法分析与设计》**：四合一复习全书汇总 + 核心考点精讲 + 平时作业原题精解 + 模拟预测卷与解析（网页端逐题折叠自测）+ 速记小抄（仓库仅托管 Markdown 原稿与配图，CI 锁定 [`cn-doc-typeset`](https://github.com/Can1017/cn-doc-typeset) 版本自动编译唯一标准 PDF 并启用全局 + 分节局部智能分页）
+  1. **《算法分析与设计》**：四合一复习全书汇总 + 核心考点精讲 + 平时作业原题精解 + 模拟预测卷与解析（网页端逐题折叠自测）+ 速记小抄（仓库仅托管 Markdown 原稿与配图，CI 锁定 [`doc-typeset`](https://github.com/Can1017/typeset-skills/tree/main/skills/doc-typeset) 版本自动编译唯一标准 PDF 并启用全局 + 分节局部智能分页）
   2. **《应用密码学》**：四合一复习全书汇总 + 核心考点精讲（全 15 讲、6 张原创教学配图，明确标注暂缺课件讲次）+ 计算证明与协议设计精解（含作业四 SM4 证明与安全网盘协议）+ 模拟预测卷与解析（19 道题独立折叠自测）+ 复习索引与速记卡
   3. **《中国式现代化的理论与实践》**：核心专题论述汇编（13 页原版 PDF 完整保留 + 忠实提取网页精读版，全 11 专题与关键词索引）
 
@@ -65,3 +65,9 @@ uv run tests/reader.py http://127.0.0.1:8000/
 ```
 
 带目录的文档可设置 `requireToc: true`。重建时检查缺字、越界、近乎全白和无效内部跳转。短页、疑似孤立标题和表格重叠列入人工复核清单。
+
+### 排版工具路径
+
+本地重建使用 [typeset-skills 中的 doc-typeset](https://github.com/Can1017/typeset-skills/tree/main/skills/doc-typeset)。可直接安装该技能，或指定 `--skill-dir`、`DOC_TYPESET_DIR`。二者均接受仓库根目录或 `skills/doc-typeset` 子目录。旧变量 `CN_DOC_TYPESET_DIR` 仍可用。命令行优先，其次是新变量、旧变量和自动发现的安装位置。
+
+发布始终从原稿重建 PDF。升级时同步更新 `.github/workflows/deploy.yml` 中的完整 `SKILL_SHA`，发布后检查 `manifest.json` 的 `buildMeta.skillCommit`。
