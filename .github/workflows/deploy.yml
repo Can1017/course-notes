@@ -35,7 +35,7 @@ jobs:
 
       - name: Clone pinned typeset-skills
         run: |
-          SKILL_SHA="fd618565d78921e906cc0c4e6dde6c86818daf83"
+          SKILL_SHA="9bea8f384dd65930e0cc11148639c420ea71ed53"
           git init /tmp/typeset-skills
           git -C /tmp/typeset-skills remote add origin https://github.com/Can1017/typeset-skills.git
           git -C /tmp/typeset-skills fetch --depth 1 origin "$SKILL_SHA"
