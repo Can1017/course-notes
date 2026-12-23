@@ -2152,6 +2152,14 @@ html[data-theme="dark"] .pdf-desk.night-paper .pdf-sheet {
   .brand-en, .kbd, .hide-xs, .masthead-en { display: none; }
   .nav-search-wrap { flex: 1 1 auto; max-width: none; }
   .nav-search { max-width: none; }
+  .search-dropdown {
+    position: fixed;
+    top: 56px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+  }
   .masthead { padding: 28px 0 22px; }
   .shelf-grid {
     padding: 28px 0 12px;
