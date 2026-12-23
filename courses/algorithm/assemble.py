@@ -44,13 +44,14 @@ def assemble() -> pathlib.Path:
         (COURSE_DIR / "01_复习资料/算法分析与设计_核心考点精讲.md").read_text(encoding="utf-8")
     )
     p1 = p1.replace("(figures/", "(01_复习资料/figures/")
-    p1 = replace_numbers(p1, "表", {1: 3, 2: 4, 3: 5})
+    # Part 0 has Tables 1-2; shift Part 1 Tables 1-10 -> Tables 3-12
+    p1 = replace_numbers(p1, "表", {i: i + 2 for i in range(1, 11)})
 
     p2 = strip_frontmatter(
         (COURSE_DIR / "02_作业精解/算法分析与设计_平时作业标准精解.md").read_text(encoding="utf-8")
     )
     p2 = p2.replace("(figures/", "(02_作业精解/figures/")
-    p2 = replace_numbers(p2, "表", {1: 6, 2: 7, 3: 8})
+    p2 = replace_numbers(p2, "表", {1: 13, 2: 14, 3: 15})
     p2 = replace_numbers(p2, "图", {1: 10})
     p2 = p2.replace(
         "# 第一部分　作业一原题与标准精解（基础知识、分治策略）",
@@ -65,7 +66,7 @@ def assemble() -> pathlib.Path:
         (COURSE_DIR / "03_模拟预测卷/算法分析与设计_期末闭卷模拟预测卷与解析.md").read_text(encoding="utf-8")
     )
     p3 = p3.replace("(figures/", "(03_模拟预测卷/figures/")
-    p3 = replace_numbers(p3, "表", {1: 9})
+    p3 = replace_numbers(p3, "表", {1: 16})
     p3 = replace_numbers(p3, "图", {1: 11})
     p3 = p3.replace(
         "# 第一部分　期末闭卷模拟预测卷（满分 100 分）",
