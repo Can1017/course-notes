@@ -42,12 +42,14 @@ def assemble() -> pathlib.Path:
         (COURSE_DIR / "01_复习资料/密码学基础_核心考点精讲.md").read_text(encoding="utf-8")
     )
     p1 = p1.replace("(figures/", "(01_复习资料/figures/")
-    # Part 0 has Tables 1-3; shift Part 1 Tables 1-8 -> Tables 4-11
-    p1 = replace_numbers(p1, "表", {i: i + 3 for i in range(1, 9)})
+    # Part 0 has Tables 1-3; shift Part 1 Tables 1-10 -> Tables 4-13
+    p1 = replace_numbers(p1, "表", {i: i + 3 for i in range(1, 11)})
 
     p2 = strip_frontmatter(
         (COURSE_DIR / "02_经典题型与协议设计精解/密码学基础_计算证明与协议设计精解.md").read_text(encoding="utf-8")
     )
+    # Shift Part 2 Tables 1-2 -> Tables 14-15
+    p2 = replace_numbers(p2, "表", {1: 14, 2: 15})
     p2 = p2.replace(
         "# 第一部分　对称密码、工作模式与密码分析精解",
         "# 题型精解一　对称密码、工作模式与密码分析",
