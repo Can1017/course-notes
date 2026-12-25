@@ -64,7 +64,7 @@ def check(root):
                 if not image.startswith(("https:", "http:", "data:")):
                     assert (root / unquote(image)).is_file(), image
             if doc["id"] in ("crypto-full-handbook", "crypto-mock-exam"):
-                assert article.cards == 19 and "s-2db66332" in ids, doc["id"]
+                assert article.cards == 19 and "s-1a7db1a8" in ids, doc["id"]
         assert set(course.get("sectionAliases", {}).values()) <= all_ids, course["id"]
     items = json.loads((root / "search_index.json").read_text(encoding="utf-8"))
     for item in items:
