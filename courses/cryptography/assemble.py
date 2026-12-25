@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the 4-in-1 Cryptography review compendium Markdown from its 4 standalone modules."""
+"""Assemble the 5-in-1 Cryptography review compendium Markdown from its 5 standalone modules."""
 from __future__ import annotations
 
 import pathlib
@@ -63,12 +63,20 @@ def assemble() -> pathlib.Path:
         "# 题型精解三　双线性对、同态加密与秘密共享",
     )
     p2 = p2.replace(
-        "# 第四部分　综合练习：密码程序设计接口与安全云网盘协议设计",
-        "# 题型精解四　密码程序设计接口与安全云网盘协议",
+        "# 第四部分　前沿新进展与新颖开放协议分层示范（第 3 讲 HBS · 作业三 ZKP · PQC · 保底策略）",
+        "# 题型精解四　前沿新进展与新颖开放协议分层示范",
     )
-    p2 = p2.replace(
-        "# 第五部分　前沿新进展与新颖开放协议分层示范（第 3 讲 HBS · 作业三 ZKP · PQC · 保底策略）",
-        "# 题型精解五　前沿新进展与新颖开放协议分层示范",
+
+    p_past = strip_frontmatter(
+        (COURSE_DIR / "05_往年真题专题/密码学基础_往年真题回忆与标准精解.md").read_text(encoding="utf-8")
+    )
+    p_past = p_past.replace(
+        "# 第一部分　往年概念填空与名词简答回忆精解（9 项）",
+        "# 往年真题一　往年概念填空与名词简答回忆精解",
+    )
+    p_past = p_past.replace(
+        "# 第二部分　往年解答与协议设计大题标准精解（5 道大题）",
+        "# 往年真题二　往年解答与协议设计大题标准精解",
     )
 
     p3 = strip_frontmatter(
@@ -92,7 +100,7 @@ def assemble() -> pathlib.Path:
     revision = max(dates, default="")
     frontmatter = f"""---
 title: 《应用密码学》期末复习全书汇总
-subtitle: 考前速记 · 核心精讲 · 计算证明与协议精解 · 闭卷模拟预测卷
+subtitle: 考前速记 · 核心精讲 · 经典与前沿精解 · 往年真题专题 · 闭卷模拟预测卷
 author: 课程复习整理
 org: 北京大学软件与微电子学院 · 2026 秋
 date: {revision}
@@ -101,7 +109,7 @@ cover: true
 ---
 
 """
-    combined = frontmatter + "\n\n<!-- pagebreak -->\n\n".join([p0, p1, p2, p3]) + "\n"
+    combined = frontmatter + "\n\n<!-- pagebreak -->\n\n".join([p0, p1, p2, p_past, p3]) + "\n"
     out_md = COURSE_DIR / "密码学基础_期末复习全书汇总.md"
     out_md.write_text(combined, encoding="utf-8")
     print(f"[assemble] Generated {out_md.name} ({len(combined.splitlines())} lines)")

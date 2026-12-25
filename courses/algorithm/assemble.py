@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the 4-in-1 Algorithm review compendium Markdown from its 4 standalone modules."""
+"""Assemble the 5-in-1 Algorithm review compendium Markdown from its 5 standalone modules."""
 from __future__ import annotations
 
 import datetime as dt
@@ -62,6 +62,18 @@ def assemble() -> pathlib.Path:
         "<!-- pagebreak -->\n\n# 作业二　原题与标准精解（动态规划、贪心策略、回溯法）",
     )
 
+    p_past = strip_frontmatter(
+        (COURSE_DIR / "05_往年真题专题/算法分析与设计_往年真题回忆与标准精解.md").read_text(encoding="utf-8")
+    )
+    p_past = p_past.replace(
+        "# 第一部分　2023 秋季期末回忆真题精解（6 题完整版）",
+        "# 往年真题一　2023 秋季期末回忆真题精解",
+    )
+    p_past = p_past.replace(
+        "# 第二部分　2020 秋与 2019 秋经典回忆真题精解（已去重作业原题）",
+        "# 往年真题二　2020 秋与 2019 秋经典回忆真题精解",
+    )
+
     p3 = strip_frontmatter(
         (COURSE_DIR / "03_模拟预测卷/算法分析与设计_期末闭卷模拟预测卷与解析.md").read_text(encoding="utf-8")
     )
@@ -80,11 +92,12 @@ def assemble() -> pathlib.Path:
     if note_m:
         p3 = note_m.group(2).replace("\n\n## 一、", f"\n\n{note_m.group(1)}\n## 一、", 1)
 
-    tz_bj = dt.timezone(dt.timedelta(hours=8))
-    today = dt.datetime.now(tz_bj).strftime("%Y-%m-%d")
+    dates = [m[1] for path in COURSE_DIR.glob("0*/*.md")
+             if (m := re.search(r"(?m)^date: (\d{4}-\d{2}-\d{2})$", path.read_text(encoding="utf-8")))]
+    today = max(dates, default=dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d"))
     frontmatter = f"""---
 title: 《算法分析与设计》期末复习全书汇总
-subtitle: 知识速记 · 核心精讲 · 平时作业原题精解 · 闭卷模拟预测卷
+subtitle: 知识速记 · 核心精讲 · 平时作业精解 · 往年真题专题 · 闭卷模拟预测卷
 author: 课程复习整理
 org: 北京大学软件与微电子学院 · 2026 秋
 date: {today}
@@ -93,7 +106,7 @@ cover: true
 ---
 
 """
-    combined = frontmatter + "\n\n<!-- pagebreak -->\n\n".join([p0, p1, p2, p3]) + "\n"
+    combined = frontmatter + "\n\n<!-- pagebreak -->\n\n".join([p0, p1, p2, p_past, p3]) + "\n"
     out_md = COURSE_DIR / "算法分析与设计_期末复习全书汇总.md"
     out_md.write_text(combined, encoding="utf-8")
     print(f"[assemble] Generated {out_md.name} ({len(combined.splitlines())} lines)")

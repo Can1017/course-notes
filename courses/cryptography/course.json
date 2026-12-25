@@ -8,10 +8,14 @@
     "s-98022436": "s-8f6dbcea",
     "s-517ea3be": "s-8f6dbcea",
     "s-2db66332": "s-1a7db1a8",
-    "s-ac0c82b1": "s-28197b7d",
-    "s-9706e29c": "s-4f56bc21",
-    "s-01debd26": "s-07e3555e",
-    "s-75f5dec5": "s-6f748ec6"
+    "s-ac0c82b1": "s-d6f28d96",
+    "s-28197b7d": "s-d6f28d96",
+    "s-9706e29c": "s-24c57174",
+    "s-4f56bc21": "s-24c57174",
+    "s-01debd26": "s-27bcef27",
+    "s-07e3555e": "s-27bcef27",
+    "s-75f5dec5": "s-3ed05688",
+    "s-6f748ec6": "s-3ed05688"
   },
   "category": "专业课",
   "theme": "teal",
@@ -27,14 +31,14 @@
       "docType": "handbook",
       "badge": "合订全本",
       "title": "应用密码学 · 复习全书汇总",
-      "subtitle": "已完整对齐全部 15 讲原课件与作业三 ZKP 专题，按速记卡、核心精讲、18 道题型精解、前沿焕新模拟卷顺序合订，含可点击目录与 8 张原创教学配图。",
+      "subtitle": "已完整对齐全部 15 讲原课件与作业三 ZKP 专题，按速记卡、核心精讲、15 道经典与前沿精解、往年真题专题、无重复模拟卷顺序合订，含可点击目录与 8 张原创图。",
       "md": "密码学基础_期末复习全书汇总.md",
       "pdf": "密码学基础_期末复习全书汇总.pdf",
       "buildFromMd": true,
       "balance": true,
       "slug": "cryptography/full-handbook.pdf",
       "downloadName": "应用密码学_期末复习全书汇总.pdf",
-      "note": "全 15 讲齐备 + 作业三 · 8 张配图"
+      "note": "全 15 讲 + 往年真题专题 · 8 张配图"
     },
     {
       "id": "crypto-core-notes",
@@ -58,15 +62,31 @@
       "featured": false,
       "docType": "homework",
       "badge": "题型精解",
-      "title": "计算证明与协议设计精解",
-      "subtitle": "18 道系统精解：覆盖作业四、第 3 讲 WOTS 校验和与 SLH-DSA、ECDSA 延展性与 ECRecover、Sumcheck/Plookup 手算、储备金证明 PoR、抗量子混合迁移及“三层保底拿分法”。",
+      "title": "计算证明与前沿协议精解",
+      "subtitle": "15 道无重复系统精解：覆盖作业四、第 3 讲 WOTS/SLH-DSA、ECDSA 延展性与 ECRecover、Sumcheck/Plookup、储备金证明 PoR、抗量子混合通信与“三层保底拿分法”（往年题已单列专题）。",
       "md": "02_经典题型与协议设计精解/密码学基础_计算证明与协议设计精解.md",
       "pdf": "02_经典题型与协议设计精解/密码学基础_计算证明与协议设计精解.pdf",
       "buildFromMd": true,
       "balance": true,
       "slug": "cryptography/02-problems-protocols.pdf",
       "downloadName": "应用密码学_计算证明与协议设计精解.pdf",
-      "note": "18 道精解 · 含 HBS/ZKP/保底示范"
+      "note": "15 道精解 · 与往年题零重复"
+    },
+    {
+      "id": "crypto-past-exams",
+      "requireToc": true,
+      "featured": false,
+      "docType": "past-exams",
+      "badge": "往年真题",
+      "title": "往年真题（回忆版）专题精解",
+      "subtitle": "统一汇集全部历年考题回忆（概念 3 项、简答 6 项、CPA/DH-MITM/ECC 综合/密码 API 接口/端到端云网盘 5 道大题），附思考过程、可解析代码与安全边界剖析。",
+      "md": "05_往年真题专题/密码学基础_往年真题回忆与标准精解.md",
+      "pdf": "05_往年真题专题/密码学基础_往年真题回忆与标准精解.pdf",
+      "buildFromMd": true,
+      "balance": true,
+      "slug": "cryptography/05-past-exams.pdf",
+      "downloadName": "应用密码学_往年真题回忆与标准精解.pdf",
+      "note": "9 项概念简答 + 5 道大题精解"
     },
     {
       "id": "crypto-mock-exam",
@@ -75,14 +95,14 @@
       "docType": "exam",
       "badge": "模拟自测",
       "title": "模拟预测卷与参考解析",
-      "subtitle": "前沿强化焕新版（与往年题约 80% 焕新），覆盖 PQC、WOTS/SLH-DSA、Ascon、TLS 1.3、ECDSA 延展性、Sumcheck/Plookup/zkVM 与两道分层给分开放新题，支持 19 题折叠自测。",
+      "subtitle": "前沿强化焕新版（与往年题及题型精解零重复），覆盖 PQC、WOTS/SLH-DSA、Sumcheck/Plookup/zkVM 及云端外包 AI 推理 zkML / 匿名投票两道分层给分开放新题，支持 19 题折叠自测。",
       "md": "03_模拟预测卷/密码学基础_期末闭卷模拟预测卷与解析.md",
       "pdf": "03_模拟预测卷/密码学基础_期末闭卷模拟预测卷与解析.pdf",
       "buildFromMd": true,
       "balance": true,
       "slug": "cryptography/03-mock-exam.pdf",
       "downloadName": "应用密码学_期末闭卷模拟预测卷与解析.pdf",
-      "note": "80% 焕新 · 100 分 · 含保底采分点"
+      "note": "零重复焕新 · 100 分 · 分层给分"
     },
     {
       "id": "crypto-cheat-sheet",
