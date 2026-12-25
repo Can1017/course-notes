@@ -42,14 +42,14 @@ def assemble() -> pathlib.Path:
         (COURSE_DIR / "01_复习资料/密码学基础_核心考点精讲.md").read_text(encoding="utf-8")
     )
     p1 = p1.replace("(figures/", "(01_复习资料/figures/")
-    # Part 0 has Tables 1-3; shift Part 1 Tables 1-12 -> Tables 4-15
-    p1 = replace_numbers(p1, "表", {i: i + 3 for i in range(1, 13)})
+    # Part 0 has Tables 1-3; shift Part 1 Tables 1-13 -> Tables 4-16
+    p1 = replace_numbers(p1, "表", {i: i + 3 for i in range(1, 14)})
 
     p2 = strip_frontmatter(
         (COURSE_DIR / "02_经典题型与协议设计精解/密码学基础_计算证明与协议设计精解.md").read_text(encoding="utf-8")
     )
-    # Shift Part 2 Tables 1-2 -> Tables 16-17
-    p2 = replace_numbers(p2, "表", {1: 16, 2: 17})
+    # Shift Part 2 Tables 1-2 -> Tables 17-18
+    p2 = replace_numbers(p2, "表", {1: 17, 2: 18})
     p2 = p2.replace(
         "# 第一部分　对称密码、工作模式与密码分析精解",
         "# 题型精解一　对称密码、工作模式与密码分析",
@@ -67,7 +67,7 @@ def assemble() -> pathlib.Path:
         "# 题型精解四　密码程序设计接口与安全云网盘协议",
     )
     p2 = p2.replace(
-        "# 第五部分　前沿新进展与新颖开放协议分层示范（作业三 ZKP · PQC · 保底策略）",
+        "# 第五部分　前沿新进展与新颖开放协议分层示范（第 3 讲 HBS · 作业三 ZKP · PQC · 保底策略）",
         "# 题型精解五　前沿新进展与新颖开放协议分层示范",
     )
 

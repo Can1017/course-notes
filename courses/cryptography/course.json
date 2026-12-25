@@ -4,8 +4,9 @@
   "aliases": ["密码学基础"],
   "sectionAliases": {
     "s-e77a846a": "s-4bdcfaab",
-    "s-40b853d7": "s-517ea3be",
-    "s-98022436": "s-517ea3be",
+    "s-40b853d7": "s-8f6dbcea",
+    "s-98022436": "s-8f6dbcea",
+    "s-517ea3be": "s-8f6dbcea",
     "s-2db66332": "s-1a7db1a8",
     "s-ac0c82b1": "s-28197b7d",
     "s-9706e29c": "s-4f56bc21",
@@ -15,7 +16,7 @@
   "category": "专业课",
   "theme": "teal",
   "icon": "lock",
-  "summary": "杂凑函数与海绵结构、对称密码与轻量级 Ascon、后量子 PQC 与混合迁移、PKI/CT/IBC/双线性对、现代可组合 ZKP（Sumcheck/Plookup/Circom/zkVM/zkEVM 与四大应用）、同态加密及 PIR/OT/MPC。",
+  "summary": "全 15 讲课件完整覆盖：杂凑与抗量子哈希签名（WOTS/LMS/XMSS/SLH-DSA）、分组与序列密码（SM4/AES/ChaCha20/ZUC/Ascon）、公钥数学与签名工程（Miller-Rabin/ECIES/ECDSA/SM2）、PKI/CT/IBC、可组合 ZKP（Sumcheck/Plookup/Circom/zkVM）及 FHE/PIR/OT/MPC。",
   "preBuild": "assemble.py",
   "docs": [
     {
@@ -26,14 +27,14 @@
       "docType": "handbook",
       "badge": "合订全本",
       "title": "应用密码学 · 复习全书汇总",
-      "subtitle": "按复习速记卡、核心考点精讲、经典与前沿协议精解、前沿焕新模拟预测卷的顺序合订，含可点击目录、7 张教学配图与作业三 ZKP 新进展专题（第 3/5/6/7 讲仍暂缺原课件并已标注）。",
+      "subtitle": "已完整对齐全部 15 讲原课件与作业三 ZKP 专题，按速记卡、核心精讲、18 道题型精解、前沿焕新模拟卷顺序合订，含可点击目录与 8 张原创教学配图。",
       "md": "密码学基础_期末复习全书汇总.md",
       "pdf": "密码学基础_期末复习全书汇总.pdf",
       "buildFromMd": true,
       "balance": true,
       "slug": "cryptography/full-handbook.pdf",
       "downloadName": "应用密码学_期末复习全书汇总.pdf",
-      "note": "全 15 讲 + 作业三 ZKP · 7 张配图"
+      "note": "全 15 讲齐备 + 作业三 · 8 张配图"
     },
     {
       "id": "crypto-core-notes",
@@ -42,14 +43,14 @@
       "docType": "notes",
       "badge": "核心讲义",
       "title": "核心考点精讲",
-      "subtitle": "全 7 章覆盖 15 讲内容，新增后量子混合迁移与作业三 ZKP 新进展专题（Sumcheck / Plookup / Circom / zkVM / zkEVM 与四大落地场景），配 7 张原创教学图。",
+      "subtitle": "面向无密码学前置基础的计算机研究生：全 7 章完整覆盖 15 讲课件（含补齐的第 3 讲哈希签名、第 5 讲序列密码、第 6/7 讲公钥数学与签名工程）及作业三 ZKP 专题，配 8 张原创图。",
       "md": "01_复习资料/密码学基础_核心考点精讲.md",
       "pdf": "01_复习资料/密码学基础_核心考点精讲.pdf",
       "buildFromMd": true,
       "balance": true,
       "slug": "cryptography/01-core-notes.pdf",
       "downloadName": "应用密码学_核心考点精讲.pdf",
-      "note": "全 7 章 · 7 张配图 · 含作业三 ZKP"
+      "note": "全 15 讲齐备 · 8 张配图"
     },
     {
       "id": "crypto-problems",
@@ -58,14 +59,14 @@
       "docType": "homework",
       "badge": "题型精解",
       "title": "计算证明与协议设计精解",
-      "subtitle": "保留作业四与经典计算基础，新增 Sumcheck/Plookup 手算、储备金证明 PoR、抗量子混合通信与“Trivial 保底 → 现代升级 → 边界声明”三层开放题示范。",
+      "subtitle": "18 道系统精解：覆盖作业四、第 3 讲 WOTS 校验和与 SLH-DSA、ECDSA 延展性与 ECRecover、Sumcheck/Plookup 手算、储备金证明 PoR、抗量子混合迁移及“三层保底拿分法”。",
       "md": "02_经典题型与协议设计精解/密码学基础_计算证明与协议设计精解.md",
       "pdf": "02_经典题型与协议设计精解/密码学基础_计算证明与协议设计精解.pdf",
       "buildFromMd": true,
       "balance": true,
       "slug": "cryptography/02-problems-protocols.pdf",
       "downloadName": "应用密码学_计算证明与协议设计精解.pdf",
-      "note": "17 道精解 · 含前沿与三层保底示范"
+      "note": "18 道精解 · 含 HBS/ZKP/保底示范"
     },
     {
       "id": "crypto-mock-exam",
@@ -74,7 +75,7 @@
       "docType": "exam",
       "badge": "模拟自测",
       "title": "模拟预测卷与参考解析",
-      "subtitle": "前沿强化焕新版（与往年题约 80% 焕新），侧重 PQC、LWC、TLS 1.3/CT、Sumcheck/Plookup/zkVM 与开放新题（答案显式标出 Trivial 保底分与进阶满分），支持 19 题折叠自测。",
+      "subtitle": "前沿强化焕新版（与往年题约 80% 焕新），覆盖 PQC、WOTS/SLH-DSA、Ascon、TLS 1.3、ECDSA 延展性、Sumcheck/Plookup/zkVM 与两道分层给分开放新题，支持 19 题折叠自测。",
       "md": "03_模拟预测卷/密码学基础_期末闭卷模拟预测卷与解析.md",
       "pdf": "03_模拟预测卷/密码学基础_期末闭卷模拟预测卷与解析.pdf",
       "buildFromMd": true,
@@ -89,14 +90,14 @@
       "docType": "cheatsheet",
       "badge": "速记卡",
       "title": "复习索引与考前速记卡",
-      "subtitle": "15 讲与作业三前沿复习权重表、全课程参数总表（含 Sumcheck/Plookup/zkVM）、核心公式与新颖开放题三层保底拿分法。",
+      "subtitle": "全 15 讲已齐备课件索引与本学期复习权重、参数总表（含 LMS/XMSS/SLH-DSA/Sumcheck/Plookup）、核心公式与开放题三层保底拿分法。",
       "md": "04_考前指南与速记/密码学基础_考纲总览与考前速记卡.md",
       "pdf": "04_考前指南与速记/密码学基础_考纲总览与考前速记卡.pdf",
       "buildFromMd": true,
       "balance": true,
       "slug": "cryptography/04-cheat-sheet.pdf",
       "downloadName": "应用密码学_复习索引与考前速记卡.pdf",
-      "note": "前沿权重 · 参数总表 · 开放题保底法"
+      "note": "全 15 讲齐备 · 参数总表 · 保底法"
     }
   ]
 }

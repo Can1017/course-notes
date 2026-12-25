@@ -1,5 +1,12 @@
 # 更新日志（Changelog）
 
+## 2026-12-25 · v3.8（《应用密码学》全 15 讲课件完整补齐：第 3/5/6/7 讲逐节对齐、零基础可读性强化与全册独立核查）
+- **补齐原缺失的 4 讲课件并全面消除“暂缺课件”标注**：
+  - **第 3 讲《基于杂凑函数的抗量子数字签名》**：在核心讲义新增 **§2.4**、原创配图 **`图 2`**（`fig8_hash_based_sig.png`）与 **`表 4`**，完整覆盖 EUF-CMA、Lamport OTS、**Winternitz OTS 反向校验和防正向伪造**、有状态 **LMS/HSS 与 XMSS/WOTS+**（含备份回滚/VM 克隆致命工程风险）、无状态 **FORS + 超树 → NIST FIPS 205（SLH-DSA）**（12 组 SHA2/SHAKE simple 变体、Pure vs HashSLH-DSA、NIST PQC 五级安全标准）及 2023–2026 前沿压缩与 SHA-256 Chimera / SLasH-DSA Rowhammer 故障注入警示；在题型精解新增 **题 14（WOTS 校验和手算 + 状态回滚 + SLH-DSA）**。
+  - **第 5 讲《序列密码》**：按原课件全面充实 §3.1，补齐 `srand/rand()` 不可用作流密码、RC4 KSA/PRGA 偏差与 RFC 7465 禁用及 MS Office/WEP 真实事故、LFSR 全零陷阱与 A5/1·DVD CSS 反例、Salsa20/ChaCha20 ARX 结构（区分原版 64/64 与 IETF RFC 8439 96/32）与 BLAKE2、国密 ZUC（496-bit 模 $2^{31}-1$ LFSR / `128-EEA3`）及 ZUC-256。
+  - **第 6 讲《公钥数学基础》与第 7 讲《公钥加密与数字签名》**：按零基础计算机研究生友好叙事增补 **Merkle's Puzzle** 引子、群→环→整环→域嵌套层次、素数定理、**Carmichael 伪素数（561）与 Miller-Rabin 素性检测（75% 证人 / 100 轮 $<10^{-60}$）**、快速幂、DHP vs DLP、**EC-ElGamal v1/v2 与 ECIES 混合加密**、RSA PKCS#1 五元组与 Wiener 小私钥界、ECC 奇异反例/MOV 攻击/公钥点压缩、**以太坊 `ECRecover` 与 ECDSA 签名延展性 $(r,-s\bmod n)$**、SM2 HSM/Host 预处理、**Android Master Key 双 `classes.dex` 漏洞**、PS3 常量 $k$ 灾难及盲/群/环签名对比。
+- **同步更新模拟卷、速记卡与合订全本**：速记卡 `表 1` 完整更新为 15 讲真实课件目录；模拟卷融入 WOTS 校验和、有状态回滚/SLH-DSA 及 ECDSA 延展性并保持 19 题折叠结构；合订本图表严格连续（**`表 1–18`**、**`图 1–8`**）；全册所有非攻击数学与密码学例题均通过独立 Python 全量复算核查。
+
 ## 2026-12-25 · v3.7（《应用密码学》命题风向适配升级：前沿与作业三 ZKP 新进展专题 + 80% 焕新模拟卷 + 开放题三层保底示范）
 - **核心讲义增补前沿与第三次作业专题（`01_复习资料`）**：
   - §1.3 补充 **LWE / Module-LWE 困难性直觉**与应对“先窃取、后解密（HNDL）”威胁的 **Hybrid PQ-KEM 混合后量子密钥交换（如 `X25519MLKEM768`）** 工程迁移策略；
