@@ -63,6 +63,8 @@ def check(root):
             for image in article.images:
                 if not image.startswith(("https:", "http:", "data:")):
                     assert (root / unquote(image)).is_file(), image
+            if doc["id"] in ("algo-full-handbook", "algo-mock-exam"):
+                assert article.cards == 8, doc["id"]
             if doc["id"] in ("crypto-full-handbook", "crypto-mock-exam"):
                 assert article.cards == 19 and "s-1a7db1a8" in ids, doc["id"]
         assert set(course.get("sectionAliases", {}).values()) <= all_ids, course["id"]

@@ -78,7 +78,7 @@ def assemble() -> pathlib.Path:
         (COURSE_DIR / "03_模拟预测卷/算法分析与设计_期末闭卷模拟预测卷与解析.md").read_text(encoding="utf-8")
     )
     p3 = p3.replace("(figures/", "(03_模拟预测卷/figures/")
-    p3 = replace_numbers(p3, "表", {1: 18})
+    p3 = replace_numbers(p3, "表", {1: 18, 2: 19})
     p3 = replace_numbers(p3, "图", {1: 11})
     p3 = p3.replace(
         "# 第一部分　期末闭卷模拟预测卷（满分 100 分）",

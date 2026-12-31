@@ -324,7 +324,10 @@ def wrap_exam_answers_collapsible(html_body: str, doc_type: str, answer_groups=N
         return html_body
     start = m.start()
     before = html_body[:start]
-    answers_html = html_body[start:]
+    # Appendices are independent practice and must remain outside the scored answers.
+    appendix = re.search(r'<h1\b[^>]*>\s*附录', html_body[start:])
+    end = start + appendix.start() if appendix else len(html_body)
+    answers_html = html_body[start:end]
 
     h2_matches = list(re.finditer(r'(<h2\b[^>]*>[\s\S]*?</h2>)', answers_html))
     if answer_groups and len(h2_matches) != len(answer_groups):
@@ -365,7 +368,7 @@ def wrap_exam_answers_collapsible(html_body: str, doc_type: str, answer_groups=N
         '  </div>\n'
         '</details>'
     )
-    return before + wrapped
+    return before + wrapped + html_body[end:]
 
 
 def compile_markdown_to_web_html(
