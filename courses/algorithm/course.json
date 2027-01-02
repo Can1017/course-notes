@@ -13,14 +13,14 @@
       "docType": "handbook",
       "badge": "合订全本",
       "title": "算法分析与设计 · 复习全书汇总",
-      "subtitle": "从四类题型与时间安排开始，依次收录速记卡、六章讲义、两次作业、往年回忆题及一套八题闭卷模拟卷。",
+      "subtitle": "从四类题型与时间安排开始，依次收录速记卡、六章讲义、两次作业与软微历年真题精解及一套八题闭卷模拟卷。",
       "md": "算法分析与设计_期末复习全书汇总.md",
       "pdf": "算法分析与设计_期末复习全书汇总.pdf",
       "buildFromMd": true,
       "balance": true,
       "slug": "algorithm/full-handbook.pdf",
       "downloadName": "算法分析与设计_期末复习全书汇总.pdf",
-      "note": "五册合订 · 含八题模拟卷"
+      "note": "四册合订 · 含作业、真题与八题模拟卷"
     },
     {
       "id": "algo-core-notes",
@@ -41,31 +41,16 @@
       "id": "algo-homework",
       "featured": false,
       "docType": "homework",
-      "badge": "作业精解",
-      "title": "平时作业原题与精解",
-      "subtitle": "按四类题型索引两次作业的 13 道原题，附思路、伪代码、复杂度与证明。",
+      "badge": "作业与真题",
+      "title": "平时作业与往年真题精解",
+      "subtitle": "合并两次作业全部 13 道原题与软微公开历年期末回忆真题（2019 / 2020 / 2023 秋全收录，含 2019 秋哨兵布置回溯与 2024 秋考点指引），去重并统一类 C++ 伪代码。",
       "md": "02_作业精解/算法分析与设计_平时作业标准精解.md",
       "pdf": "02_作业精解/算法分析与设计_平时作业标准精解.pdf",
       "buildFromMd": true,
       "balance": true,
       "slug": "algorithm/02-homework-solutions.pdf",
-      "downloadName": "算法分析与设计_平时作业标准精解.pdf",
-      "note": "全 13 题 · 含原题"
-    },
-    {
-      "id": "algo-past-exams",
-      "featured": false,
-      "docType": "past-exams",
-      "badge": "往年真题",
-      "title": "往年真题（回忆版）专题精解",
-      "subtitle": "收录 2019、2020、2023 秋回忆题，按四类题型指引复习，单列跨班拓展内容。",
-      "md": "05_往年真题专题/算法分析与设计_往年真题回忆与标准精解.md",
-      "pdf": "05_往年真题专题/算法分析与设计_往年真题回忆与标准精解.pdf",
-      "buildFromMd": true,
-      "balance": true,
-      "slug": "algorithm/05-past-exams.pdf",
-      "downloadName": "算法分析与设计_往年真题回忆与标准精解.pdf",
-      "note": "三学期回忆题 · 分类选练"
+      "downloadName": "算法分析与设计_平时作业与往年真题标准精解.pdf",
+      "note": "13 题作业 + 历年回忆真题"
     },
     {
       "id": "algo-mock-exam",
