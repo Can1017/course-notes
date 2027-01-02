@@ -63,8 +63,8 @@ def assemble() -> pathlib.Path:
         "# 题型精解三　双线性对、同态加密与秘密共享",
     )
     p2 = p2.replace(
-        "# 第四部分　前沿新进展与新颖开放协议分层示范（第 3 讲 HBS · 作业三 ZKP · PQC · 保底策略）",
-        "# 题型精解四　前沿新进展与新颖开放协议分层示范",
+        "# 第四部分　前沿新进展与开放协议分层示范",
+        "# 题型精解四　前沿新进展与开放协议分层示范",
     )
 
     p_past = strip_frontmatter(
@@ -87,23 +87,18 @@ def assemble() -> pathlib.Path:
         "# 模拟预测卷　期末闭卷仿真试题（满分 100 分）",
     )
     p3 = p3.replace(
-        "# 第二部分　参考答案与评分采分点",
-        "# 模拟预测卷解析　参考答案与评分采分点",
+        "# 第二部分　模拟预测卷解析与答题要点",
+        "# 模拟预测卷解析　参考答案与答题要点",
     )
     note_m = re.match(r"^(> \[!NOTE\]\n> .*?\n)\n+(# 模拟预测卷.*)", p3, flags=re.S)
     if note_m:
         p3 = note_m.group(2).replace("\n\n## 一、", f"\n\n{note_m.group(1)}\n## 一、", 1)
 
-    # Derive the edition date from the sources. Unrelated site rebuilds keep it stable.
-    dates = [m[1] for path in COURSE_DIR.glob("0*/*.md")
-             if (m := re.search(r"(?m)^date: (\d{4}-\d{2}-\d{2})$", path.read_text(encoding="utf-8")))]
-    revision = max(dates, default="")
-    frontmatter = f"""---
+    frontmatter = """---
 title: 《应用密码学》期末复习全书汇总
 subtitle: 考前速记 · 核心精讲 · 经典与前沿精解 · 往年真题专题 · 闭卷模拟预测卷
 author: 课程复习整理
-org: 北京大学软件与微电子学院 · 2026 秋
-date: {revision}
+org: 北京大学软件与微电子学院
 preset: notes
 cover: true
 ---
