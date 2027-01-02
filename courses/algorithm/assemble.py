@@ -92,15 +92,11 @@ def assemble() -> pathlib.Path:
     if note_m:
         p3 = note_m.group(2).replace("\n\n## 一、", f"\n\n{note_m.group(1)}\n## 一、", 1)
 
-    dates = [m[1] for path in COURSE_DIR.glob("0*/*.md")
-             if (m := re.search(r"(?m)^date: (\d{4}-\d{2}-\d{2})$", path.read_text(encoding="utf-8")))]
-    today = max(dates, default=dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d"))
-    frontmatter = f"""---
+    frontmatter = """---
 title: 《算法分析与设计》期末复习全书汇总
 subtitle: 知识速记 · 核心精讲 · 平时作业精解 · 往年真题专题 · 闭卷模拟预测卷
 author: 课程复习整理
-org: 北京大学软件与微电子学院 · 2026 秋
-date: {today}
+org: 北京大学软件与微电子学院
 preset: notes
 cover: true
 ---
